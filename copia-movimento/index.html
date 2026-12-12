@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Copia Movimento — sua modelo imitando o vídeo</title>
+<title>Copia Movimento v2 — sua modelo dançando igual ao vídeo</title>
 <style>
 :root{--fundo:#0b0e1a;--card:#151a2e;--card2:#1c2340;--texto:#f2f4ff;--muted:#9aa3c7;--rosa:#ff2e88;--ciano:#19d3ff;--verde:#2ee66b;--borda:#2a3260}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1450,transparent),radial-gradient(800px 400px at 0% 0%,#06304a,transparent),var(--fundo);color:var(--texto)}
 header{padding:22px 18px 6px;text-align:center}h1{margin:0;font-size:clamp(26px,5vw,42px);letter-spacing:.5px}h1 .a{color:var(--rosa)}h1 .b{color:var(--ciano)}
+.versao{display:inline-block;margin-top:8px;padding:3px 12px;border:1px solid var(--verde);border-radius:99px;color:var(--verde);font-size:13px;font-weight:700}
 .sub{color:var(--muted);max-width:720px;margin:8px auto 0;line-height:1.45}
 main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grade{grid-template-columns:1fr}}
@@ -39,7 +40,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <body>
 <header>
 <h1>🎬 <span class="a">COPIA</span> <span class="b">MOVIMENTO</span></h1>
-<p class="sub">Envie a foto da sua modelo e um vídeo de referência. O app lê os movimentos do vídeo e faz a sua modelo repetir igual — <b>tudo processado no seu navegador</b>, no PC ou no celular, sem enviar nada pra nuvem.</p>
+<div class="versao">v2 — corpo humano, sem deformar</div>
+<p class="sub">Envie a foto da sua modelo e o vídeo da dança. O app recorta a modelo de verdade, lê cada movimento do vídeo e faz ela repetir igual, no mesmo ritmo — <b>tudo processado no seu navegador</b>, no PC ou no celular, sem enviar nada pra nuvem.</p>
 </header>
 <main>
 <div class="grade">
@@ -50,8 +52,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <input type="file" id="foto" accept="image/*">
 </section>
 <section class="card">
-<h2>2️⃣ Vídeo do movimento</h2>
-<p>Uma pessoa só, corpo inteiro visível, câmera parada. É esse movimento que a modelo vai copiar.</p>
+<h2>2️⃣ Vídeo da dança</h2>
+<p>Uma pessoa só, corpo inteiro visível, câmera parada. É essa dança que a modelo vai copiar, passo a passo.</p>
 <label class="envio" id="caixaVideo"><span class="dica">🎥 <b>Toque para enviar o vídeo</b><br>MP4, WebM ou MOV</span></label>
 <input type="file" id="video" accept="video/*">
 </section>
@@ -59,16 +61,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 
 <section class="card">
 <h2>⚙️ Ajustes</h2>
-<p>Deixe como está na primeira vez. Depois ajuste e gere de novo.</p>
+<p>Deixe como está na primeira vez — já vem no modo “igual ao vídeo”. Depois ajuste e gere de novo.</p>
 <div class="opcoes">
 <div><label class="rot" for="qualidade">Qualidade do vídeo final</label>
 <select id="qualidade"><option value="360">Rápida — 360 de largura (celular)</option><option value="540" selected>Boa — 540 de largura (recomendado)</option><option value="720">Alta — 720 de largura (mais lenta, PC)</option></select></div>
 <div><label class="rot" for="fundo">Fundo atrás da modelo</label>
 <select id="fundo"><option value="desfocado" selected>Foto desfocada</option><option value="escuro">Escuro com brilho</option><option value="verde">Verde (chroma key)</option></select></div>
-<div><label class="rot" for="suavizar">Suavidade do movimento: <span id="suavizarValor">50%</span></label>
-<input type="range" id="suavizar" min="0" max="90" value="50"></div>
+<div><label class="rot" for="espelho">Lado dos movimentos</label>
+<select id="espelho"><option value="auto" selected>Automático (celular na mesma mão)</option><option value="espelhado">Espelhado</option><option value="direto">Direto, sem espelhar</option></select></div>
+<div><label class="rot" for="som">Som do vídeo</label>
+<select id="som"><option value="sim" selected>Manter a música do vídeo</option><option value="nao">Sem som</option></select></div>
+<div><label class="rot" for="suavizar">Suavidade do movimento: <span id="suavizarValor">35%</span></label>
+<input type="range" id="suavizar" min="0" max="90" value="35"></div>
 <div><label class="rot" for="intensidade">Força do movimento: <span id="intensidadeValor">100%</span></label>
-<input type="range" id="intensidade" min="40" max="140" value="100"></div>
+<input type="range" id="intensidade" min="40" max="100" value="100"></div>
 <div><label class="rot" for="duracao">Usar no máximo</label>
 <select id="duracao"><option value="10">10 segundos</option><option value="20" selected>20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></div>
 </div>
@@ -83,19 +89,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <a id="baixar" download="modelo-copia-movimento.mp4">⬇️ BAIXAR O VÍDEO PRONTO</a>
 
 <section class="card aviso">
-<b>Como funciona de verdade:</b> na primeira vez o navegador baixa o motor de leitura de corpo (MediaPipe, do Google, gratuito) — depois ele fica em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>: a leitura dos movimentos e a montagem do vídeo acontecem aqui dentro, usando o processador e, quando o navegador permite, a placa de vídeo.
-<br><br><b>Expectativa honesta:</b> isto é animação 2D inteligente a partir de uma foto só — a modelo se dobra e se move copiando braços, pernas, tronco e cabeça do vídeo. Não é o mesmo que os geradores pagos de IA que recriam a pessoa em 3D; movimentos muito extremos, giros de costas e roupas muito soltas podem deformar. Corpo inteiro, de frente e movimento claro = resultado bem melhor.
+<b>Como funciona de verdade:</b> na primeira vez o navegador baixa os motores gratuitos do MediaPipe (Google) — depois ficam em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>. A v2 recorta a modelo com segmentação real da pessoa e move cada parte do corpo como peça firme (braço, perna, tronco e cabeça mantêm o tamanho e a proporção da foto), copiando os ângulos e o ritmo do vídeo de referência.
+<br><br><b>Expectativa honesta:</b> é animação 2D inteligente a partir de uma foto só, não os geradores pagos de IA que recriam a pessoa em 3D. Dança de frente, corpo inteiro visível = resultado bem melhor. Giros de costas, agachamentos extremos e roupa muito solta ainda podem estranhar um pouco, porque a foto não mostra o que está escondido atrás do corpo.
 </section>
 </main>
-<footer>Feito com MediaPipe Pose Landmarker (Google, Apache 2.0) — leitura de 33 pontos do corpo, 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
+<footer>Copia Movimento v2 — feito com MediaPipe Pose Landmarker + Selfie Segmenter (Google, Apache 2.0) e mp4-muxer (MIT), 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
 
 <script>
-
 const $ = id => document.getElementById(id);
 const status = (msg, classe="") => { const s=$("status"); s.textContent=msg; s.className=classe; };
-let arquivoFoto=null, arquivoVideo=null, landmarker=null, gerando=false, cancelado=false;
+let arquivoFoto=null, arquivoVideo=null, landmarker=null, segmentador=null, gerando=false, cancelado=false;
 $("cancelar").onclick=()=>{ cancelado=true; status("Cancelando…"); };
-
 $("suavizar").oninput = e => $("suavizarValor").textContent = e.target.value+"%";
 $("intensidade").oninput = e => $("intensidadeValor").textContent = e.target.value+"%";
 
@@ -110,134 +114,299 @@ function ligarEnvio(caixaId, inputId, aoEscolher){
 ligarEnvio("caixaFoto","foto",f=>{ arquivoFoto=f; const img=document.createElement("img"); img.src=URL.createObjectURL(f); $("caixaFoto").replaceChildren(img); pronto(); });
 ligarEnvio("caixaVideo","video",f=>{ arquivoVideo=f; const v=document.createElement("video"); v.src=URL.createObjectURL(f); v.muted=true; v.playsInline=true; v.controls=true; $("caixaVideo").replaceChildren(v); pronto(); });
 function pronto(){ $("gerar").disabled = !(arquivoFoto&&arquivoVideo)||gerando;
-  if(arquivoFoto&&arquivoVideo&&!gerando&&!window._terminou) status("Tudo pronto! Toque em GERAR VÍDEO DA MODELO. 🚀","ok"); }
+  if(arquivoFoto&&arquivoVideo&&!gerando&&!window._terminou&&!window._erro) status("Tudo pronto! Toque em GERAR VÍDEO DA MODELO. 🚀","ok"); }
+
+const URL_MODELO_POSE = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const URL_MODELO_SEG = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 
 async function carregarMotor(){
   if(landmarker) return landmarker;
-  status("Baixando o motor de leitura de corpo (só na primeira vez)…");
-  const { PoseLandmarker, FilesetResolver } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
-  const visao = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  const opcoes = delegate => ({
-    baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate },
+  status("Baixando os motores de leitura de corpo (só na primeira vez)…");
+  const mp = await import("./motor/vision_bundle.mjs").catch(()=>import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
+  const visao = await mp.FilesetResolver.forVisionTasks("./motor/wasm").catch(()=>mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"));
+  const opcoesPose = (modelo, delegate) => ({
+    baseOptions:{ modelAssetPath:modelo, delegate },
     runningMode:"VIDEO", numPoses:1, outputSegmentationMasks:false,
     minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5
   });
-  const temWebGL = location.search.includes("gpu=1") && (()=>{ try{ const c=document.createElement("canvas"); return !!(c.getContext("webgl2")||c.getContext("webgl")); }catch(e){ return false; } })();
-  if(temWebGL){ try{ landmarker = await PoseLandmarker.createFromOptions(visao, opcoes("GPU")); }catch(e){ landmarker=null; } }
-  if(!landmarker) landmarker = await PoseLandmarker.createFromOptions(visao, opcoes("CPU"));
-  landmarker._visao = visao; landmarker._opcoes = opcoes;
+  try{ landmarker = await mp.PoseLandmarker.createFromOptions(visao, opcoesPose("./motor/pose_landmarker_lite.task","CPU")); }
+  catch(e){ landmarker = await mp.PoseLandmarker.createFromOptions(visao, opcoesPose(URL_MODELO_POSE,"CPU")); }
+  // segmentador da pessoa (recorte real, com celular e cabelo)
+  const opcoesSeg = modelo => ({
+    baseOptions:{ modelAssetPath:modelo, delegate:"CPU" },
+    runningMode:"IMAGE", outputCategoryMask:false, outputConfidenceMasks:true
+  });
+  try{ segmentador = await mp.ImageSegmenter.createFromOptions(visao, opcoesSeg("./motor/selfie_segmenter.tflite")); }
+  catch(e){ try{ segmentador = await mp.ImageSegmenter.createFromOptions(visao, opcoesSeg(URL_MODELO_SEG)); }catch(_){ segmentador=null; } }
   return landmarker;
 }
 
-// ---------- geometria / esqueleto ----------
-const OSSOS = [[11,12],[23,24],[11,23],[12,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,29],[27,31],[28,30],[28,32],[15,17],[15,19],[15,21],[16,18],[16,20],[16,22]];
+// ---------- geometria básica ----------
 const meio=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const angulo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+const dirAng=a=>({x:Math.cos(a),y:Math.sin(a)});
+function difAng(a,b){ let d=a-b; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return d; }
+const misturaAng=(de,para,t)=>de+difAng(para,de)*t;
+const limita=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-// Retarget: direções dos ossos vêm do vídeo, comprimentos vêm da foto da modelo.
-function transferirPose(modelo, ref, refInicial, forca){
-  const alvo = new Array(33);
-  const quadrilM = meio(modelo[23],modelo[24]), quadrilR = meio(ref[23],ref[24]), quadrilR0 = meio(refInicial[23],refInicial[24]);
-  const troncoM = dist(quadrilM, meio(modelo[11],modelo[12])) || 1;
-  const troncoR = dist(quadrilR, meio(ref[11],ref[12])) || 1;
-  const escala = troncoM/troncoR;
-  const raiz = { x: quadrilM.x + (quadrilR.x-quadrilR0.x)*escala*forca,
-                 y: quadrilM.y + (quadrilR.y-quadrilR0.y)*escala*forca };
-  const dirRef = (a,b)=>{ const dx=ref[b].x-ref[a].x, dy=ref[b].y-ref[a].y, d=Math.hypot(dx,dy)||1; return {x:dx/d,y:dy/d}; };
-  const porOsso = (paiModelo, filhoModelo, paiRef, filhoRef, paiAlvo)=>{
-    const d = dirRef(paiRef, filhoRef), comp = dist(modelo[paiModelo], modelo[filhoModelo]);
-    // mistura: direção do vídeo manda; a força controla quanto ela se impõe sobre a pose da foto
-    const dFoto = (()=>{const dx=modelo[filhoModelo].x-modelo[paiModelo].x, dy=modelo[filhoModelo].y-modelo[paiModelo].y, dd=Math.hypot(dx,dy)||1; return {x:dx/dd,y:dy/dd};})();
-    let mx = dFoto.x+(d.x-dFoto.x)*Math.min(forca,1), my = dFoto.y+(d.y-dFoto.y)*Math.min(forca,1);
-    if(forca>1){ mx=d.x; my=d.y; }
-    const mm = Math.hypot(mx,my)||1;
-    return { x:paiAlvo.x+mx/mm*comp, y:paiAlvo.y+my/mm*comp };
+// Espelha a referência (troca esquerda/direita e inverte o X):
+// a mão que segura o celular na foto copia a mão que segura o celular no vídeo.
+const PARES_ESPELHO=[[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32],[7,8],[2,5],[3,6]];
+function espelharPose(ref){
+  const out=ref.map(p=>({x:-p.x,y:p.y,z:p.z,visibility:p.visibility}));
+  for(const [a,b] of PARES_ESPELHO){ const t=out[a]; out[a]=out[b]; out[b]=t; }
+  return out;
+}
+// Qual mão está levantada perto do rosto (segurando celular)? -1 nenhuma, 15 esquerda, 16 direita
+function maoLevantada(pose){
+  const ombroC=meio(pose[11],pose[12]), tronco=dist(meio(pose[23],pose[24]),ombroC)||1;
+  const dE=dist(pose[15],pose[0]), dD=dist(pose[16],pose[0]);
+  if(Math.min(dE,dD)>tronco*0.85) return -1;
+  return dE<dD?15:16;
+}
+// ---------- transferência do movimento (ângulos iguais aos do vídeo, tamanhos da foto) ----------
+// Devolve as posições-alvo das articulações da modelo neste quadro.
+function transferirPose(modelo, ref, refInicial, forca, angulosAnteriores){
+  const alvo=new Array(33);
+  const quadrilM=meio(modelo[23],modelo[24]), ombroM=meio(modelo[11],modelo[12]);
+  const troncoM=dist(quadrilM,ombroM)||1;
+  const quadrilR=meio(ref[23],ref[24]), quadrilR0=meio(refInicial[23],refInicial[24]);
+  const troncoR=dist(quadrilR,meio(ref[11],ref[12]))||1;
+  const escala=troncoM/Math.max(troncoR,1);
+  // raiz (quadril): balanço e passos do vídeo, com limite pra modelo não sair da tela
+  let dx=(quadrilR.x-quadrilR0.x)*escala*forca, dy=(quadrilR.y-quadrilR0.y)*escala*forca;
+  const dMax=troncoM*0.55, dMag=Math.hypot(dx,dy);
+  if(dMag>dMax){ dx*=dMax/dMag; dy*=dMax/dMag; }
+  const raiz={x:quadrilM.x+dx, y:quadrilM.y+dy};
+  // ângulo de um osso do vídeo, misturado com o ângulo da foto conforme a força;
+  // se o ponto some no vídeo (confiança baixa), segura o ângulo anterior.
+  const angOsso=(nome,aM,bM,aR,bR,limiteDesvio)=>{
+    const angFoto=angulo(modelo[aM],modelo[bM]);
+    const vis=Math.min(ref[aR].visibility??1, ref[bR].visibility??1);
+    let angRef;
+    if(vis<0.25 && angulosAnteriores[nome]!=null) angRef=angulosAnteriores[nome];
+    else angRef=angulo(ref[aR],ref[bR]);
+    angulosAnteriores[nome]=angRef;
+    let alvoAng=misturaAng(angFoto,angRef,forca);
+    if(limiteDesvio!=null) alvoAng=angFoto+limita(difAng(alvoAng,angFoto),-limiteDesvio,limiteDesvio);
+    return alvoAng;
   };
+  const coloca=(i,pai,ang,comp)=>{ const d=dirAng(ang); alvo[i]={x:pai.x+d.x*comp,y:pai.y+d.y*comp}; return alvo[i]; };
   // quadris e ombros: largura da modelo, inclinação do vídeo
-  const inclina = (a,b)=>Math.atan2(ref[b].y-ref[a].y, ref[b].x-ref[a].x);
-  const angQuadril = inclina(23,24), largQuadril = dist(modelo[23],modelo[24])/2;
-  alvo[23]={x:raiz.x-Math.cos(angQuadril)*largQuadril, y:raiz.y-Math.sin(angQuadril)*largQuadril};
-  alvo[24]={x:raiz.x+Math.cos(angQuadril)*largQuadril, y:raiz.y+Math.sin(angQuadril)*largQuadril};
-  const ombroRef = meio(ref[11],ref[12]);
-  const troncoDir = (()=>{ const dx=ombroRef.x-quadrilR.x, dy=ombroRef.y-quadrilR.y, d=Math.hypot(dx,dy)||1; return {x:dx/d,y:dy/d}; })();
-  const centroOmbro = { x:raiz.x+troncoDir.x*troncoM, y:raiz.y+troncoDir.y*troncoM };
-  const angOmbro = inclina(11,12), largOmbro = dist(modelo[11],modelo[12])/2;
-  alvo[11]={x:centroOmbro.x-Math.cos(angOmbro)*largOmbro, y:centroOmbro.y-Math.sin(angOmbro)*largOmbro};
-  alvo[12]={x:centroOmbro.x+Math.cos(angOmbro)*largOmbro, y:centroOmbro.y+Math.sin(angOmbro)*largOmbro};
-  // braços e pernas em cadeia
-  alvo[13]=porOsso(11,13,11,13,alvo[11]); alvo[15]=porOsso(13,15,13,15,alvo[13]);
-  alvo[14]=porOsso(12,14,12,14,alvo[12]); alvo[16]=porOsso(14,16,14,16,alvo[14]);
-  alvo[25]=porOsso(23,25,23,25,alvo[23]); alvo[27]=porOsso(25,27,25,27,alvo[25]);
-  alvo[26]=porOsso(24,26,24,26,alvo[24]); alvo[28]=porOsso(26,28,26,28,alvo[26]);
-  for(const [pai,filho] of [[15,17],[15,19],[15,21],[16,18],[16,20],[16,22],[27,29],[27,31],[28,30],[28,32]])
-    alvo[filho]=porOsso(pai,filho,pai,filho,alvo[pai]);
-  // cabeça: nariz a partir do centro dos ombros; rosto gira com a linha das orelhas
-  const pescocoM = meio(modelo[11],modelo[12]);
-  const pescocoRef = (()=>{ const dx=ref[0].x-ombroRef.x, dy=ref[0].y-ombroRef.y, d=Math.hypot(dx,dy)||1; return {x:dx/d,y:dy/d}; })();
-  const compPescoco = dist(pescocoM, modelo[0]);
-  alvo[0]={ x:centroOmbro.x+pescocoRef.x*compPescoco, y:centroOmbro.y+pescocoRef.y*compPescoco };
-  const angFoto = Math.atan2(modelo[8].y-modelo[7].y, modelo[8].x-modelo[7].x);
-  const angRef = Math.atan2(ref[8].y-ref[7].y, ref[8].x-ref[7].x);
-  let dAng = angRef-angFoto; while(dAng>Math.PI)dAng-=2*Math.PI; while(dAng<-Math.PI)dAng+=2*Math.PI; dAng=Math.max(-0.4,Math.min(0.4,dAng)); const cos=Math.cos(dAng), sin=Math.sin(dAng);
-  for(let i=1;i<=10;i++){
-    const dx=modelo[i].x-modelo[0].x, dy=modelo[i].y-modelo[0].y;
-    alvo[i]={ x:alvo[0].x+dx*cos-dy*sin, y:alvo[0].y+dx*sin+dy*cos };
-  }
+  const angQuadril=angOsso("quadril",23,24,23,24,0.65), largQuadril=dist(modelo[23],modelo[24])/2;
+  const dq=dirAng(angQuadril);
+  alvo[23]={x:raiz.x-dq.x*largQuadril,y:raiz.y-dq.y*largQuadril};
+  alvo[24]={x:raiz.x+dq.x*largQuadril,y:raiz.y+dq.y*largQuadril};
+  const angTronco=(()=>{ // direção quadril->ombros (pontos derivados, sem índice)
+    const angFoto=angulo(quadrilM,ombroM), angRef=angulo(quadrilR,meio(ref[11],ref[12]));
+    let a=misturaAng(angFoto,angRef,forca);
+    return angFoto+limita(difAng(a,angFoto),-0.55,0.55);
+  })();
+  const centroOmbro=coloca(0,raiz,angTronco,troncoM); // provisório, nariz entra depois
+  const angOmbro=angOsso("ombro",11,12,11,12,0.65), largOmbro=dist(modelo[11],modelo[12])/2;
+  const do_=dirAng(angOmbro);
+  alvo[11]={x:centroOmbro.x-do_.x*largOmbro,y:centroOmbro.y-do_.y*largOmbro};
+  alvo[12]={x:centroOmbro.x+do_.x*largOmbro,y:centroOmbro.y+do_.y*largOmbro};
+  // braços e pernas em cadeia, ângulo idêntico ao do vídeo
+  const cadeia=(nome,pai,filho,neto)=>{
+    coloca(filho,alvo[pai],angOsso(nome+"1",pai,filho,pai,filho),dist(modelo[pai],modelo[filho]));
+    coloca(neto,alvo[filho],angOsso(nome+"2",filho,neto,filho,neto),dist(modelo[filho],modelo[neto]));
+  };
+  cadeia("bracoE",11,13,15); cadeia("bracoD",12,14,16);
+  cadeia("pernaE",23,25,27); cadeia("pernaD",24,26,28);
+  coloca(31,alvo[27],angOsso("peE",27,31,27,31),dist(modelo[27],modelo[31]));
+  coloca(32,alvo[28],angOsso("peD",28,32,28,32),dist(modelo[28],modelo[32]));
+  for(const [pai,filho] of [[15,17],[15,19],[15,21],[16,18],[16,20],[16,22],[27,29],[28,30]])
+    coloca(filho,alvo[pai],angOsso("ext"+filho,pai,filho,pai,filho),dist(modelo[pai],modelo[filho]));
+  // cabeça quase rígida: só acompanha o tronco e inclina um pouco, rosto íntegro
+  const angPescoco=(()=>{ const angFoto=angulo(ombroM,modelo[0]), angRef=angulo(meio(ref[11],ref[12]),ref[0]);
+    let a=misturaAng(angFoto,angRef,forca);
+    return angFoto+limita(difAng(a,angFoto),-0.5,0.5); })();
+  coloca(0,centroOmbro,angPescoco,dist(ombroM,modelo[0]));
+  const angFotoRosto=angulo(modelo[7],modelo[8]), angRefRosto=angulo(ref[7],ref[8]);
+  let dRosto=limita(difAng(angRefRosto,angFotoRosto)*forca,-0.35,0.35);
+  const cos=Math.cos(dRosto), sin=Math.sin(dRosto);
+  for(let i=1;i<=10;i++){ const ddx=modelo[i].x-modelo[0].x, ddy=modelo[i].y-modelo[0].y;
+    alvo[i]={x:alvo[0].x+ddx*cos-ddy*sin, y:alvo[0].y+ddx*sin+ddy*cos}; }
+  alvo._centroOmbro=centroOmbro; alvo._raiz=raiz;
+  alvo._frentePerna=(ref[25].z??0)<(ref[26].z??0)?'E':'D';
+  alvo._frenteBraco=(ref[15].z??0)<(ref[16].z??0)?'E':'D';
   return alvo;
 }
 
-// Pontos da malha: articulações + volume ao redor dos ossos (largura do corpo/roupa)
-function pontosMalha(pose){
-  const pts = pose.map(p=>({x:p.x,y:p.y}));
-  for(const [a,b] of OSSOS){
-    const A=pose[a], B=pose[b], m=meio(A,B), comp=dist(A,B)||1;
-    const px=-(B.y-A.y)/comp, py=(B.x-A.x)/comp;
-    const largura = comp*0.24; // folga pra roupa e volume
-    pts.push(m, {x:m.x+px*largura,y:m.y+py*largura}, {x:m.x-px*largura,y:m.y-py*largura});
-  }
-  // halo da cabeça (cabelo)
-  const raio = Math.max(dist(pose[7],pose[8]), dist(pose[0],meio(pose[11],pose[12]))*0.8);
-  for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; pts.push({x:pose[0].x+Math.cos(a)*raio*0.85, y:pose[0].y-raio*0.35+Math.sin(a)*raio*1.25}); }
-  // tronco largo
-  const cT = meio(meio(pose[11],pose[12]), meio(pose[23],pose[24]));
-  pts.push(cT);
-  // linha central entre as pernas: evita a roupa esticar como asa quando as pernas abrem
-  const quadrilC = meio(pose[23],pose[24]), tornozeloC = meio(pose[27],pose[28]);
-  for(const t of [0.2,0.4,0.6,0.8,1]) pts.push({x:quadrilC.x+(tornozeloC.x-quadrilC.x)*t, y:quadrilC.y+(tornozeloC.y-quadrilC.y)*t});
-  return pts;
+// ---------- ossos e pesos (skinning suave, peças firmes) ----------
+function montarOssos(modelo){
+  const quadrilC=meio(modelo[23],modelo[24]), ombroC=meio(modelo[11],modelo[12]);
+  const topo={x:modelo[0].x+(modelo[0].x-ombroC.x)*0.95, y:modelo[0].y+(modelo[0].y-ombroC.y)*0.95};
+  const estende=(a,b,f)=>({x:b.x+(b.x-a.x)*f, y:b.y+(b.y-a.y)*f});
+  // nome, início-fonte, fim-fonte, como achar início/fim no alvo
+  return [
+    {nome:"tronco", tipo:"tronco", a:quadrilC, b:ombroC, alvoA:p=>p._raiz, alvoB:p=>p._centroOmbro},
+    {nome:"cabeca", tipo:"cabeca", a:ombroC, b:topo, alvoA:p=>p._centroOmbro,
+      alvoB:p=>({x:p[0].x+(p[0].x-p._centroOmbro.x)*0.95, y:p[0].y+(p[0].y-p._centroOmbro.y)*0.95})},
+    {nome:"bracoE", tipo:"braco", pulso:modelo[15], a:modelo[11], b:modelo[13], alvoA:p=>p[11], alvoB:p=>p[13]},
+    {nome:"anteE", tipo:"braco", pulso:modelo[15], a:modelo[13], b:estende(modelo[13],modelo[15],0.62), alvoA:p=>p[13], alvoB:p=>estende(p[13],p[15],0.62)},
+    {nome:"bracoD", tipo:"braco", pulso:modelo[16], a:modelo[12], b:modelo[14], alvoA:p=>p[12], alvoB:p=>p[14]},
+    {nome:"anteD", tipo:"braco", pulso:modelo[16], a:modelo[14], b:estende(modelo[14],modelo[16],0.62), alvoA:p=>p[14], alvoB:p=>estende(p[14],p[16],0.62)},
+    {nome:"coxaE", tipo:"perna", a:modelo[23], b:modelo[25], alvoA:p=>p[23], alvoB:p=>p[25]},
+    {nome:"canelaE", tipo:"perna", a:modelo[25], b:modelo[27], alvoA:p=>p[25], alvoB:p=>p[27]},
+    {nome:"peE", tipo:"perna", a:modelo[27], b:modelo[31], alvoA:p=>p[27], alvoB:p=>p[31]},
+    {nome:"coxaD", tipo:"perna", a:modelo[24], b:modelo[26], alvoA:p=>p[24], alvoB:p=>p[26]},
+    {nome:"canelaD", tipo:"perna", a:modelo[26], b:modelo[28], alvoA:p=>p[26], alvoB:p=>p[28]},
+    {nome:"peD", tipo:"perna", a:modelo[28], b:modelo[32], alvoA:p=>p[28], alvoB:p=>p[32]},
+  ];
 }
-
-// Triangulação de Delaunay (Bowyer–Watson)
-function triangular(pts){
-  const minX=Math.min(...pts.map(p=>p.x)), maxX=Math.max(...pts.map(p=>p.x));
-  const minY=Math.min(...pts.map(p=>p.y)), maxY=Math.max(...pts.map(p=>p.y));
-  const d=Math.max(maxX-minX,maxY-minY)*10+100, cx=(minX+maxX)/2, cy=(minY+maxY)/2;
-  const superPts=[{x:cx-d,y:cy-d},{x:cx,y:cy+d},{x:cx+d,y:cy-d}];
-  const todos=pts.concat(superPts), n=pts.length;
-  let tris=[[n,n+1,n+2]];
-  const circun=(a,b,c)=>{
-    const d2=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));
-    if(Math.abs(d2)<1e-9) return null;
-    const ux=((a.x*a.x+a.y*a.y)*(b.y-c.y)+(b.x*b.x+b.y*b.y)*(c.y-a.y)+(c.x*c.x+c.y*c.y)*(a.y-b.y))/d2;
-    const uy=((a.x*a.x+a.y*a.y)*(c.x-b.x)+(b.x*b.x+b.y*b.y)*(a.x-c.x)+(c.x*c.x+c.y*c.y)*(b.x-a.x))/d2;
-    return {x:ux,y:uy,r:Math.hypot(a.x-ux,a.y-uy)};
-  };
-  for(let i=0;i<n;i++){
-    const p=todos[i], ruins=[];
-    for(const t of tris){ const c=circun(todos[t[0]],todos[t[1]],todos[t[2]]);
-      if(c && Math.hypot(p.x-c.x,p.y-c.y)<c.r) ruins.push(t); }
-    const contagem=new Map();
-    for(const t of ruins) for(let e=0;e<3;e++){
-      const a=t[e], b=t[(e+1)%3], chave=Math.min(a,b)+"_"+Math.max(a,b);
-      contagem.set(chave,{a,b,n:(contagem.get(chave)?.n||0)+1});
+function distSegmento(p,a,b){
+  const vx=b.x-a.x, vy=b.y-a.y, comp2=vx*vx+vy*vy||1;
+  let t=((p.x-a.x)*vx+(p.y-a.y)*vy)/comp2; t=limita(t,0,1);
+  return Math.hypot(p.x-(a.x+vx*t), p.y-(a.y+vy*t));
+}
+// Grade densa sobre a pessoa; cada vértice segue os ossos próximos com pesos suaves.
+function montarMalha(modelo, ossos, caixa, fotoW, fotoH, ossosPermitidos=null, papel=null){
+  const ombroC=meio(modelo[11],modelo[12]), quadrilC=meio(modelo[23],modelo[24]);
+  const tronco=dist(quadrilC,ombroC)||1;
+  const passo=Math.max(7,(caixa.x1-caixa.x0)/42);
+  const cols=Math.max(2,Math.ceil((caixa.x1-caixa.x0)/passo)+1);
+  const linhas=Math.max(2,Math.ceil((caixa.y1-caixa.y0)/passo)+1);
+  const vertices=[], pesos=[];
+  const eps=Math.max(6,fotoW*0.008);
+  const largOmbro=dist(modelo[11],modelo[12])/2, largQuadril=dist(modelo[23],modelo[24])/2;
+  for(let j=0;j<linhas;j++) for(let i=0;i<cols;i++){
+    const p={x:caixa.x0+i*passo, y:caixa.y0+j*passo};
+    vertices.push(p);
+    // eixo e meia-largura do tronco nesta altura (pra saber o que é tronco e o que é braço)
+    const tTronco=limita((p.y-ombroC.y)/(tronco||1),0,1);
+    const eixoX=ombroC.x+(quadrilC.x-ombroC.x)*tTronco;
+    const meiaLargura=(largOmbro*1.18)+(largQuadril*1.30-largOmbro*1.18)*tTronco;
+    const foraDoTronco=Math.abs(p.x-eixoX)>Math.max(meiaLargura*0.95,largOmbro*1.22);
+    let ws=ossos.map((osso,oi)=>{ if(ossosPermitidos&&!ossosPermitidos.includes(oi)) return [oi,0];
+      const d=distSegmento(p,osso.a,osso.b);
+      const compOsso=dist(osso.a,osso.b)||1;
+      // influência local: osso longe não arrasta tecido de outra parte do corpo
+      const raio=osso.tipo==="tronco"?meiaLargura*1.5:compOsso*0.62;
+      let w=Math.exp(-((d/raio)**2))/Math.pow(d*d+eps*eps,2.8);
+      if(osso.tipo==="cabeca"){ if(p.y>ombroC.y+tronco*0.18) w=0; else w*=6; }
+      else if(osso.tipo==="tronco"){
+        if(papel&&dist(p,papel.junta)>tronco*0.38) w*=0.001; // peça do membro não fica presa no tronco
+        else if(p.y<ombroC.y-tronco*0.22) w*=0.10;
+        else if(p.y>quadrilC.y+tronco*0.20) w*=0.001;      // calça não segue o tronco
+        else w*=2.2;
+        if(foraDoTronco&&p.y>ombroC.y) w*=0.05;            // manga é do braço, não do tronco
+      }
+      else if(osso.tipo==="braco"){
+        const pertoDaMao=dist(p,osso.pulso)<compOsso*0.30;
+        if(p.y>quadrilC.y+tronco*0.02&&!(pertoDaMao&&d<tronco*0.14)) w*=0.001; // calça não segue a mão
+        else if(p.y>quadrilC.y-tronco*0.32&&d>tronco*0.09) w*=0.01; // barra da blusa fica, só a manga vai
+        else if(!foraDoTronco&&p.y>ombroC.y&&p.y<quadrilC.y&&d>tronco*0.10) w*=0.03; // peito/barriga ficam
+        else if(foraDoTronco) w*=5;
+      }
+      else if(osso.tipo==="perna"){
+        if(p.y<quadrilC.y-tronco*0.16) w*=0.001;           // blusa não segue a coxa
+        else if(p.y>quadrilC.y) w*=2.4;
+      }
+      return [oi,w];
+    }).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    const soma=ws.reduce((s,[,w])=>s+w,0)||1;
+    pesos.push(ws.map(([oi,w])=>[oi,w/soma]));
+  }
+  // suaviza os pesos entre vizinhos (transição macia nas articulações)
+  for(let rodada=0;rodada<1;rodada++){
+    const novos=pesos.map((ws,idx)=>{
+      const i=idx%cols, j=(idx/cols)|0, mapa=new Map(ws.map(([oi,w])=>[oi,w*2]));
+      let total=2;
+      for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const ii=i+di, jj=j+dj; if(ii<0||jj<0||ii>=cols||jj>=linhas) continue;
+        for(const [oi,w] of pesos[jj*cols+ii]) mapa.set(oi,(mapa.get(oi)||0)+w);
+        total+=1;
+      }
+      const arr=[...mapa.entries()].map(([oi,w])=>[oi,w/total]).filter(([,w])=>w>0.012)
+        .sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const s=arr.reduce((a,[,w])=>a+w,0)||1;
+      return arr.map(([oi,w])=>[oi,w/s]);
+    });
+    for(let i=0;i<pesos.length;i++) pesos[i]=novos[i];
+  }
+  const indices=[];
+  for(let j=0;j<linhas-1;j++) for(let i=0;i<cols-1;i++){
+    const a=j*cols+i, b=a+1, c=a+cols, d=c+1;
+    indices.push(a,c,b, b,c,d);
+  }
+  return {vertices,pesos,indices,cols,linhas,passo};
+}
+// Posições deformadas: cada osso gira como peça firme (sem esticar), pesos misturam.
+function deformar(malha, ossos, poseAlvo, escalaSaida){
+  const trans=ossos.map(osso=>{
+    const aT=osso.alvoA(poseAlvo), bT=osso.alvoB(poseAlvo);
+    const rot=angulo(aT,bT)-angulo(osso.a,osso.b);
+    return {aSrc:osso.a, aTgt:aT, cos:Math.cos(rot), sin:Math.sin(rot)};
+  });
+  const pos=new Float32Array(malha.vertices.length*2);
+  malha.vertices.forEach((p,idx)=>{
+    let x=0,y=0;
+    for(const [oi,w] of malha.pesos[idx]){
+      const t=trans[oi], dx=p.x-t.aSrc.x, dy=p.y-t.aSrc.y;
+      x+=w*(t.aTgt.x+dx*t.cos-dy*t.sin);
+      y+=w*(t.aTgt.y+dx*t.sin+dy*t.cos);
     }
-    tris=tris.filter(t=>!ruins.includes(t));
-    for(const {a,b,n:c} of contagem.values()) if(c===1) tris.push([a,b,i]);
-  }
-  return tris.filter(t=>t.every(i=>i<n));
+    pos[idx*2]=x*escalaSaida; pos[idx*2+1]=y*escalaSaida;
+  });
+  return pos;
 }
-
-function desenharTriangulo(ctx, img, s, d){
+// ---------- desenho da malha (WebGL; reserva em canvas 2D) ----------
+function criarDesenhista(recorte, malha, fotoW, fotoH, largura, altura){
+  const glCanvas=document.createElement("canvas"); glCanvas.width=largura; glCanvas.height=altura;
+  const gl=glCanvas.getContext("webgl",{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false})
+        || glCanvas.getContext("experimental-webgl",{alpha:true,premultipliedAlpha:true});
+  if(!gl) return null;
+  const compila=(tipo,fonte)=>{ const s=gl.createShader(tipo); gl.shaderSource(s,fonte); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  try{
+    const prog=gl.createProgram();
+    gl.attachShader(prog,compila(gl.VERTEX_SHADER,
+      "attribute vec2 pos; attribute vec2 uv; varying vec2 vUv; uniform vec2 tela;"+
+      "void main(){ vUv=uv; gl_Position=vec4(pos.x/tela.x*2.0-1.0, 1.0-pos.y/tela.y*2.0, 0.0, 1.0); }"));
+    gl.attachShader(prog,compila(gl.FRAGMENT_SHADER,
+      "precision mediump float; varying vec2 vUv; uniform sampler2D tex;"+
+      "void main(){ gl_FragColor=texture2D(tex,vUv); }"));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error("link");
+    gl.useProgram(prog);
+    gl.uniform2f(gl.getUniformLocation(prog,"tela"),largura,altura);
+    const tex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,recorte);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const uv=new Float32Array(malha.vertices.length*2);
+    malha.vertices.forEach((p,i)=>{ uv[i*2]=p.x/fotoW; uv[i*2+1]=p.y/fotoH; });
+    const bufUv=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bufUv);
+    gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
+    const locUv=gl.getAttribLocation(prog,"uv");
+    gl.enableVertexAttribArray(locUv); gl.vertexAttribPointer(locUv,2,gl.FLOAT,false,0,0);
+    const bufPos=gl.createBuffer();
+    const locPos=gl.getAttribLocation(prog,"pos");
+    const bufIdx=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufIdx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(malha.indices),gl.STATIC_DRAW);
+    gl.viewport(0,0,largura,altura);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    return {
+      canvas:glCanvas,
+      desenhar(posicoes){
+        gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.bindBuffer(gl.ARRAY_BUFFER,bufPos);
+        gl.bufferData(gl.ARRAY_BUFFER,posicoes,gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos,2,gl.FLOAT,false,0,0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufIdx);
+        gl.drawElements(gl.TRIANGLES,malha.indices.length,gl.UNSIGNED_SHORT,0);
+      }
+    };
+  }catch(e){ console.warn("WebGL falhou, usando canvas 2D",e); return null; }
+}
+function desenharTriangulo2D(ctx, img, s, d){
   const [s0,s1,s2]=s, [d0,d1,d2]=d;
   const den=(s1.y-s2.y)*(s0.x-s2.x)+(s2.x-s1.x)*(s0.y-s2.y);
   if(Math.abs(den)<0.01) return;
@@ -246,9 +415,8 @@ function desenharTriangulo(ctx, img, s, d){
   const c=((d0.x-d2.x)*(s2.x-s1.x)+(d1.x-d2.x)*(s0.x-s2.x))/den;
   const dd=((d0.y-d2.y)*(s2.x-s1.x)+(d1.y-d2.y)*(s0.x-s2.x))/den;
   const e=d2.x-a*s2.x-c*s2.y, f=d2.y-b*s2.x-dd*s2.y;
-  // expande 1px pra não abrir fresta entre triângulos
-  const cx=(d0.x+d1.x+d2.x)/3, cy=(d0.y+d1.y+d2.y)/3, k=1.02;
-  const exp=p=>({x:cx+(p.x-cx)*k, y:cy+(p.y-cy)*k});
+  const cx=(d0.x+d1.x+d2.x)/3, cy=(d0.y+d1.y+d2.y)/3, k=1.03;
+  const exp=p=>({x:cx+(p.x-cx)*k,y:cy+(p.y-cy)*k});
   const [e0,e1,e2]=[exp(d0),exp(d1),exp(d2)];
   ctx.save();
   ctx.beginPath(); ctx.moveTo(e0.x,e0.y); ctx.lineTo(e1.x,e1.y); ctx.lineTo(e2.x,e2.y); ctx.closePath(); ctx.clip();
@@ -259,132 +427,341 @@ function desenharTriangulo(ctx, img, s, d){
   ctx.restore();
 }
 
-const carregarImagem = f => new Promise((ok,erro)=>{ const img=new Image(); img.onload=()=>ok(img); img.onerror=erro; img.src=URL.createObjectURL(f); });
-const carregarVideo = f => new Promise((ok,erro)=>{ const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.preload="auto"; v.onloadedmetadata=()=>ok(v); v.onerror=erro; v.src=URL.createObjectURL(f); });
-const buscar = (v,t)=>new Promise(ok=>{ let feito=false; const f=()=>{ if(feito)return; feito=true; v.removeEventListener("seeked",f); ok(); }; v.addEventListener("seeked",f); v.currentTime=t; setTimeout(f,1500); });
+// ---------- recorte real da pessoa ----------
+async function recortarPessoa(fotoCanvas, poseModelo){
+  const recorte=document.createElement("canvas");
+  recorte.width=fotoCanvas.width; recorte.height=fotoCanvas.height;
+  const rctx=recorte.getContext("2d"); rctx.drawImage(fotoCanvas,0,0);
+  let caixa=null;
+  if(segmentador){
+    const mascara=await new Promise(ok=>{
+      try{ segmentador.segment(fotoCanvas,res=>{
+        const m=res.confidenceMasks?.[res.confidenceMasks.length-1];
+        if(!m) return ok(null);
+        const dados=Float32Array.from(m.getAsFloat32Array());
+        const w=m.width, h=m.height;
+        res.confidenceMasks.forEach(x=>{ try{x.close();}catch(_){}} );
+        ok({dados,w,h});
+      }); }catch(e){ ok(null); }
+    });
+    if(mascara){
+      const {dados,w,h}=mascara;
+      const mc=document.createElement("canvas"); mc.width=w; mc.height=h;
+      const mctx=mc.getContext("2d"); const im=mctx.createImageData(w,h);
+      let x0=w,y0=h,x1=0,y1=0;
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        const i=y*w+x, v=dados[i];
+        // borda firme: corta o halo do fundo sem serrilhar
+        const alfa=limita((v-0.40)/0.28,0,1);
+        im.data[i*4+3]=Math.round(alfa*255);
+        if(v>0.5){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      }
+      mctx.putImageData(im,0,0);
+      rctx.globalCompositeOperation="destination-in";
+      rctx.imageSmoothingEnabled=true; rctx.imageSmoothingQuality="high";
+      rctx.drawImage(mc,0,0,recorte.width,recorte.height);
+      rctx.globalCompositeOperation="source-over";
+      const kx=recorte.width/w, ky=recorte.height/h, folga=recorte.width*0.03;
+      caixa={x0:Math.max(0,x0*kx-folga), y0:Math.max(0,y0*ky-folga),
+             x1:Math.min(recorte.width,(x1+1)*kx+folga), y1:Math.min(recorte.height,(y1+1)*ky+folga)};
+      return {recorte,caixa,metodo:"segmentação real",mascara};
+    }
+  }
+  // Reserva (só se o segmentador não baixar): silhueta pelo esqueleto
+  const mc=document.createElement("canvas"); mc.width=recorte.width; mc.height=recorte.height;
+  const m=mc.getContext("2d"); m.fillStyle="#fff"; m.strokeStyle="#fff"; m.lineCap="round"; m.lineJoin="round";
+  const P=i=>poseModelo[i];
+  const expandir=(pts,f)=>{ const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+    return pts.map(p=>({x:cx+(p.x-cx)*f,y:cy+(p.y-cy)*f})); };
+  const poligono=pts=>{ m.beginPath(); pts.forEach((p,i)=>i?m.lineTo(p.x,p.y):m.moveTo(p.x,p.y)); m.closePath(); m.fill(); };
+  poligono(expandir([P(11),P(12),P(24),P(23)],1.18));
+  for(const [a,b] of [[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]]){
+    m.lineWidth=Math.max(8,dist(P(a),P(b))*0.42);
+    m.beginPath(); m.moveTo(P(a).x,P(a).y); m.lineTo(P(b).x,P(b).y); m.stroke();
+  }
+  const raio=Math.max(dist(P(7),P(8)),dist(P(0),meio(P(11),P(12)))*0.75)*1.2;
+  m.beginPath(); m.ellipse(P(0).x,P(0).y-raio*0.45,raio*0.85,raio*1.3,0,0,Math.PI*2); m.fill();
+  rctx.globalCompositeOperation="destination-in"; rctx.filter="blur(2px)";
+  rctx.drawImage(mc,0,0); rctx.filter="none"; rctx.globalCompositeOperation="source-over";
+  const xs=poseModelo.map(p=>p.x), ys=poseModelo.map(p=>p.y), folga=recorte.width*0.09;
+  caixa={x0:Math.max(0,Math.min(...xs)-folga),y0:Math.max(0,Math.min(...ys)-folga),
+         x1:Math.min(recorte.width,Math.max(...xs)+folga),y1:Math.min(recorte.height,Math.max(...ys)+folga)};
+  return {recorte,caixa,metodo:"silhueta reserva",mascara:null};
+}
 
-$("gerar").onclick = async ()=>{
-  if(gerando) return; gerando=true; cancelado=false; window._terminou=false; $("cancelar").style.display="block"; pronto();
+// ---------- camadas do corpo (boneco articulado) ----------
+// Braços e pernas são peças separadas sobre o tronco: quando o braço levanta,
+// o tronco embaixo continua inteiro (preenchido), sem tecido esticando em asa.
+function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
+  const W=fotoCanvas.width, H=fotoCanvas.height;
+  const ombroC=meio(poseModelo[11],poseModelo[12]), quadrilC=meio(poseModelo[23],poseModelo[24]);
+  const tronco=dist(quadrilC,ombroC)||1;
+  const largOmbro=dist(poseModelo[11],poseModelo[12])/2;
+  const idxOsso=nome=>ossos.findIndex(o=>o.nome===nome);
+  // alfa da pessoa (segmentação real; reserva: alfa do recorte)
+  let alfaPessoa;
+  if(recorteInfo.mascara){
+    const {dados,w,h}=recorteInfo.mascara;
+    alfaPessoa=(x,y)=>{
+      const mx=limita(Math.floor(x/W*w),0,w-1), my=limita(Math.floor(y/H*h),0,h-1);
+      return limita((dados[my*w+mx]-0.40)/0.28,0,1);
+    };
+  } else {
+    const dados=recorteInfo.recorte.getContext("2d").getImageData(0,0,W,H).data;
+    alfaPessoa=(x,y)=>dados[(limita(Math.floor(y),0,H-1)*W+limita(Math.floor(x),0,W-1))*4+3]/255;
+  }
+  const eixoEm=y=>{ const t=limita((y-ombroC.y)/tronco,0,1); return ombroC.x+(quadrilC.x-ombroC.x)*t; };
+  const distBraco=(p,lado)=>{
+    const a=ossos[idxOsso("braco"+lado)], b=ossos[idxOsso("ante"+lado)];
+    return Math.min(distSegmento(p,a.a,a.b),distSegmento(p,b.a,b.b));
+  };
+  const distPerna=(p,lado)=>Math.min(...["coxa","canela","pe"].map(n=>{
+    const o=ossos[idxOsso(n+lado)]; return distSegmento(p,o.a,o.b); }));
+  const pulso=lado=>poseModelo[lado==="E"?15:16];
+  const ehBraco=(p,lado,limite=0.21)=>{
+    const d=distBraco(p,lado), ladoX=lado==="E"?1:-1;
+    if(d>tronco*limite) return false;
+    if(p.y>quadrilC.y+tronco*0.02&&!(dist(p,pulso(lado))<tronco*0.34&&d<tronco*0.15)) return false;
+    if(p.y<ombroC.y-tronco*0.05&&dist(p,pulso(lado))>tronco*0.40) return false; // cabelo/rosto não é braço, celular sim
+    if((p.x-eixoEm(p.y))*ladoX<-largOmbro*0.25&&d>tronco*0.10) return false;   // outro lado do corpo
+    return true;
+  };
+  const ehPerna=(p,lado)=>{
+    if(p.y<quadrilC.y-tronco*0.02) return false;
+    if(Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.34) return false; // mão sobre a coxa é do braço
+    const outra=lado==="E"?"D":"E";
+    return distPerna(p,lado)<=distPerna(p,outra)&&distPerna(p,lado)<tronco*0.46;
+  };
+  const pertoDeMao=p=>Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.36&&p.y>quadrilC.y-tronco*0.12;
+  const definicoes=[
+    {nome:"pernaD", ossos:["tronco","coxaD","canelaD","peD"], papel:{junta:poseModelo[24]}, regiao:p=>ehPerna(p,"D")},
+    {nome:"pernaE", ossos:["tronco","coxaE","canelaE","peE"], papel:{junta:poseModelo[23]}, regiao:p=>ehPerna(p,"E")},
+    {nome:"tronco", ossos:["tronco","cabeca"],
+     regiao:p=>p.y<quadrilC.y+tronco*0.06&&!ehBraco(p,"E",0.13)&&!ehBraco(p,"D",0.13)&&
+       !(Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.27&&p.y>quadrilC.y-tronco*0.12)},
+    {nome:"bracoD", ossos:["tronco","bracoD","anteD"], papel:{junta:poseModelo[12]}, regiao:p=>ehBraco(p,"D")},
+    {nome:"bracoE", ossos:["tronco","bracoE","anteE"], papel:{junta:poseModelo[11]}, regiao:p=>ehBraco(p,"E")},
+  ];
+  const escalaMascara=0.5, mw=Math.round(W*escalaMascara), mh=Math.round(H*escalaMascara);
+  return definicoes.map(def=>{
+    const mc=document.createElement("canvas"); mc.width=mw; mc.height=mh;
+    const mctx=mc.getContext("2d"); const im=mctx.createImageData(mw,mh);
+    let x0=W,y0=H,x1=0,y1=0;
+    for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+      const p={x:(i+0.5)/escalaMascara, y:(j+0.5)/escalaMascara};
+      const alfa=alfaPessoa(p.x,p.y);
+      const dentro=alfa>0.03&&def.regiao(p);
+      im.data[(j*mw+i)*4+3]=dentro?Math.round(alfa*255):0;
+      if(dentro&&alfa>0.5){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+    }
+    mctx.putImageData(im,0,0);
+    const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
+    const ctx=canvas.getContext("2d");
+    if(def.nome==="tronco"){
+      // preenchimento sob os braços: interpola a cor das bordas de cada linha
+      // (parede/blusa continuam, sem fantasma do celular nem da mão)
+      const preenchido=document.createElement("canvas"); preenchido.width=mw; preenchido.height=mh;
+      const pctx=preenchido.getContext("2d");
+      pctx.drawImage(fotoCanvas,0,0,mw,mh);
+      const img=pctx.getImageData(0,0,mw,mh), px=img.data;
+      const marcado=new Uint8Array(mw*mh);
+      for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+        const p={x:(i+0.5)/escalaMascara,y:(j+0.5)/escalaMascara};
+        if(alfaPessoa(p.x,p.y)>0.20&&p.y>ombroC.y-tronco*0.02&&p.y<quadrilC.y-tronco*0.10&&(ehBraco(p,"E",0.13)||ehBraco(p,"D",0.13))) marcado[j*mw+i]=1;
+      }
+      for(let j=0;j<mh;j++){
+        let i=0;
+        while(i<mw){
+          if(!marcado[j*mw+i]){ i++; continue; }
+          let fim=i; while(fim<mw&&marcado[j*mw+fim]) fim++;
+          const esq=i>0?(j*mw+i-1)*4:-1, dir=fim<mw?(j*mw+fim)*4:-1;
+          // cor do lado de dentro do corpo (blusa/calça), com sombra leve sob o braço;
+          // nunca a cor clara da parede, que virava mancha
+          const centroX=((i+fim)/2+0.5)/escalaMascara, centroY=(j+0.5)/escalaMascara;
+          const interno=centroX>=eixoEm(centroY)?esq:dir;
+          const reserva=interno>=0?interno:(esq>=0?esq:dir);
+          for(let k=i;k<fim;k++){
+            const o=(j*mw+k)*4;
+            for(let c=0;c<3;c++) px[o+c]=reserva>=0?px[reserva+c]*0.93:190;
+          }
+          i=fim;
+        }
+      }
+      pctx.putImageData(img,0,0);
+      const fundo=document.createElement("canvas"); fundo.width=W; fundo.height=H;
+      const fctx=fundo.getContext("2d");
+      fctx.imageSmoothingEnabled=true; fctx.imageSmoothingQuality="high";
+      fctx.filter="blur(3px)"; fctx.drawImage(preenchido,0,0,W,H); fctx.filter="none";
+      // preenchimento só onde o braço estava (não cobre calça nem fundo)
+      const mascaraPre=document.createElement("canvas"); mascaraPre.width=mw; mascaraPre.height=mh;
+      const mpctx=mascaraPre.getContext("2d"); const mpim=mpctx.createImageData(mw,mh);
+      for(let i=0;i<mw*mh;i++) mpim.data[i*4+3]=marcado[i]?255:0;
+      mpctx.putImageData(mpim,0,0);
+      fctx.globalCompositeOperation="destination-in";
+      fctx.filter="blur(2px)"; fctx.drawImage(mascaraPre,0,0,W,H); fctx.filter="none";
+      ctx.drawImage(fundo,0,0);
+    }
+    const nitida=document.createElement("canvas"); nitida.width=W; nitida.height=H;
+    const nctx=nitida.getContext("2d"); nctx.drawImage(fotoCanvas,0,0);
+    nctx.globalCompositeOperation="destination-in";
+    nctx.imageSmoothingEnabled=true; nctx.imageSmoothingQuality="high";
+    nctx.filter="blur(1.2px)"; nctx.drawImage(mc,0,0,W,H); nctx.filter="none";
+    ctx.drawImage(nitida,0,0);
+    const folga=W*0.025;
+    const caixa={x0:Math.max(0,x0-folga),y0:Math.max(0,y0-folga),
+                 x1:Math.min(W,x1+folga),y1:Math.min(H,y1+folga)};
+    const malha=montarMalha(poseModelo,ossos,caixa,W,H,def.ossos.map(idxOsso),def.papel||null);
+    return {nome:def.nome,canvas,caixa,malha};
+  });
+}
+
+const carregarImagem=f=>new Promise((ok,erro)=>{ const img=new Image(); img.onload=()=>ok(img); img.onerror=erro; img.src=URL.createObjectURL(f); });
+const carregarVideo=f=>new Promise((ok,erro)=>{ const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.preload="auto"; v.onloadedmetadata=()=>ok(v); v.onerror=erro; v.src=URL.createObjectURL(f); });
+const buscar=(v,t)=>new Promise(ok=>{ let feito=false; const f=()=>{ if(feito)return; feito=true; v.removeEventListener("seeked",f); ok(); }; v.addEventListener("seeked",f); v.currentTime=t; setTimeout(f,1500); });
+
+// Música do vídeo de referência (quando o navegador sabe codificar AAC)
+async function prepararAudio(arquivo, duracao){
+  if($("som").value!=="sim" || !window.AudioEncoder) return null;
+  try{
+    const ctxAudio=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*Math.ceil(duracao),44100);
+    const decodificado=await ctxAudio.decodeAudioData(await arquivo.arrayBuffer());
+    const fonte=ctxAudio.createBufferSource(); fonte.buffer=decodificado;
+    fonte.connect(ctxAudio.destination); fonte.start(0,0,duracao);
+    const renderizado=await ctxAudio.startRendering();
+    return renderizado;
+  }catch(e){ console.warn("sem áudio",e); return null; }
+}
+$("gerar").onclick=async()=>{
+  if(gerando) return; gerando=true; cancelado=false; window._terminou=false; window._erro=false;
+  $("cancelar").style.display="block"; pronto();
   $("baixar").style.display="none"; $("resultado").style.display="none";
   const barra=$("barra"), dentro=$("barraDentro"); barra.style.display="block"; dentro.style.width="2%";
   try{
-    const motor = await carregarMotor();
-    status("Lendo o corpo da modelo na foto…");
-    const img = await carregarImagem(arquivoFoto);
-    const larguraAlvo = parseInt($("qualidade").value);
-    const escalaFoto = Math.min(1, 900/img.naturalWidth);
+    const motor=await carregarMotor();
+    status("Lendo o corpo e recortando a modelo na foto…");
+    const img=await carregarImagem(arquivoFoto);
+    const larguraAlvo=parseInt($("qualidade").value);
+    const escalaFoto=Math.min(1,900/img.naturalWidth);
     const fotoCanvas=document.createElement("canvas");
-    fotoCanvas.width=Math.round(img.naturalWidth*escalaFoto); fotoCanvas.height=Math.round(img.naturalHeight*escalaFoto);
+    fotoCanvas.width=Math.round(img.naturalWidth*escalaFoto);
+    fotoCanvas.height=Math.round(img.naturalHeight*escalaFoto);
     fotoCanvas.getContext("2d").drawImage(img,0,0,fotoCanvas.width,fotoCanvas.height);
     let carimbo=1;
-    let detFoto;
-    try{ detFoto = motor.detectForVideo(fotoCanvas, carimbo++); }
-    catch(e){ // placa de vídeo falhou na leitura: troca pro processador e tenta de novo
-      status("Placa de vídeo não respondeu — usando o processador…");
-      try{ motor.close(); }catch(_){}
-      const { PoseLandmarker } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
-      landmarker = await PoseLandmarker.createFromOptions(motor._visao, motor._opcoes("CPU"));
-      detFoto = landmarker.detectForVideo(fotoCanvas, carimbo++);
-    }
-    const motorAtivo = landmarker;
+    const detFoto=motor.detectForVideo(fotoCanvas,carimbo++);
     if(!detFoto.landmarks?.length) throw new Error("Não achei a pessoa na foto. Use foto de corpo inteiro, de frente e com boa luz.");
-    const poseModelo = detFoto.landmarks[0].map(p=>({x:p.x*fotoCanvas.width, y:p.y*fotoCanvas.height}));
-    // recorte da pessoa (máscara de segmentação)
-    const recorte=document.createElement("canvas"); recorte.width=fotoCanvas.width; recorte.height=fotoCanvas.height;
-    const rctx=recorte.getContext("2d"); rctx.drawImage(fotoCanvas,0,0);
-    // recorte pelo esqueleto: silhueta aproximada (tronco, membros grossos, cabeça)
-    {
-      const mc=document.createElement("canvas"); mc.width=recorte.width; mc.height=recorte.height;
-      const m=mc.getContext("2d"); m.fillStyle="#fff"; m.strokeStyle="#fff"; m.lineCap="round"; m.lineJoin="round";
-      const P=i=>poseModelo[i];
-      const expandir=(pts,f)=>{ const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
-        return pts.map(p=>({x:cx+(p.x-cx)*f, y:cy+(p.y-cy)*f})); };
-      const poligono=pts=>{ m.beginPath(); pts.forEach((p,i)=>i?m.lineTo(p.x,p.y):m.moveTo(p.x,p.y)); m.closePath(); m.fill(); };
-      poligono(expandir([P(11),P(12),P(24),P(23)],1.22));            // tronco + saia/roupa
-      poligono(expandir([P(23),P(24),P(26),P(25)],1.28));             // quadril/coxas
-      for(const [a,b] of OSSOS){ m.lineWidth=Math.max(8,dist(P(a),P(b))*0.44);
-        m.beginPath(); m.moveTo(P(a).x,P(a).y); m.lineTo(P(b).x,P(b).y); m.stroke(); }
-      const raioCabeca=Math.max(dist(P(7),P(8)),dist(P(0),meio(P(11),P(12)))*0.75)*1.25;
-      m.beginPath(); m.ellipse(P(0).x,P(0).y-raioCabeca*0.45,raioCabeca*0.85,raioCabeca*1.35,0,0,Math.PI*2); m.fill();
-      rctx.globalCompositeOperation="destination-in";
-      rctx.filter="blur(3px)"; rctx.drawImage(mc,0,0); rctx.filter="none";
-      rctx.globalCompositeOperation="source-over";
-    }
-    const pontosFonte = pontosMalha(poseModelo);
-    const triangulos = triangular(pontosFonte);
+    const poseModelo=detFoto.landmarks[0].map(p=>({x:p.x*fotoCanvas.width,y:p.y*fotoCanvas.height,visibility:p.visibility}));
+    const recorteInfo=await recortarPessoa(fotoCanvas,poseModelo);
+    const ossos=montarOssos(poseModelo);
+    const partes=montarPartes(fotoCanvas,poseModelo,ossos,recorteInfo);
+    window.__debug={recorte:recorteInfo.recorte,poseModelo,metodo:recorteInfo.metodo,
+      partes:partes.map(p=>({nome:p.nome,caixa:p.caixa,vertices:p.malha.vertices.length}))};
 
-    const video = await carregarVideo(arquivoVideo);
-    const duracao = Math.min(video.duration, parseFloat($("duracao").value));
+    const video=await carregarVideo(arquivoVideo);
+    const duracao=Math.min(video.duration,parseFloat($("duracao").value));
     if(!isFinite(duracao)||duracao<=0) throw new Error("Não consegui ler esse vídeo. Tente MP4.");
     const fps=24, totalQuadros=Math.max(1,Math.floor(duracao*fps));
-    const saidaLargura = larguraAlvo%2? larguraAlvo+1:larguraAlvo;
-    const saidaAltura = Math.round(saidaLargura*fotoCanvas.height/fotoCanvas.width/2)*2;
+    const saidaLargura=larguraAlvo%2?larguraAlvo+1:larguraAlvo;
+    const saidaAltura=Math.round(saidaLargura*fotoCanvas.height/fotoCanvas.width/2)*2;
     const tela=$("tela"); tela.width=saidaLargura; tela.height=saidaAltura; tela.style.display="block";
     const ctx=tela.getContext("2d");
-    const k = saidaLargura/fotoCanvas.width;
+    const k=saidaLargura/fotoCanvas.width;
     const fundoTipo=$("fundo").value, forca=parseInt($("intensidade").value)/100;
     const suavidade=parseInt($("suavizar").value)/100;
+    for(const parte of partes)
+      parte.desenhista=criarDesenhista(parte.canvas,parte.malha,fotoCanvas.width,fotoCanvas.height,saidaLargura,saidaAltura);
 
-    // codificador: WebCodecs (MP4) quando o navegador suporta; senão MediaRecorder
-    let muxer=null, codificador=null, gravador=null, pedacos=[], modo="mp4";
+    // codificador MP4 (WebCodecs) com música; reserva WebM sem som
+    let audioBuffer=await prepararAudio(arquivoVideo,duracao);
+    // só declara faixa de áudio se o navegador realmente codifica (AAC, senão Opus)
+    let formatoAudio=null;
+    if(audioBuffer&&window.AudioEncoder){
+      for(const tentativa of [{mux:"aac",codec:"mp4a.40.2"},{mux:"opus",codec:"opus"}]){
+        const cfg={codec:tentativa.codec,sampleRate:44100,numberOfChannels:2,bitrate:128000};
+        try{ if((await AudioEncoder.isConfigSupported(cfg)).supported){ formatoAudio={...tentativa,cfg}; break; } }catch(_){}
+      }
+      if(!formatoAudio) audioBuffer=null;
+    } else audioBuffer=null;
+    let muxer=null,codificador=null,codificadorAudio=null,gravador=null,pedacos=[];
     if(window.VideoEncoder){
       try{
-        const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm");
-        muxer=new Muxer({ target:new ArrayBufferTarget(), video:{codec:"avc",width:saidaLargura,height:saidaAltura}, fastStart:"in-memory" });
-        codificador=new VideoEncoder({ output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta), error:e=>console.error(e) });
-        const config={ codec:"avc1.640028", width:saidaLargura, height:saidaAltura, bitrate:5_000_000, framerate:fps };
-        const suporte=await VideoEncoder.isConfigSupported(config);
-        if(!suporte.supported) throw new Error("sem h264");
+        const {Muxer,ArrayBufferTarget}=await import("./motor/mp4-muxer.mjs").catch(()=>import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm"));
+        const opcoesMux={target:new ArrayBufferTarget(),
+          video:{codec:"avc",width:saidaLargura,height:saidaAltura},fastStart:"in-memory"};
+        if(audioBuffer) opcoesMux.audio={codec:formatoAudio.mux,sampleRate:44100,numberOfChannels:2};
+        muxer=new Muxer(opcoesMux);
+        codificador=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>console.error(e)});
+        const config={codec:"avc1.640028",width:saidaLargura,height:saidaAltura,bitrate:5_000_000,framerate:fps};
+        if(!(await VideoEncoder.isConfigSupported(config)).supported) throw new Error("sem h264");
         codificador.configure(config);
-      }catch(e){ muxer=null; codificador=null; }
+        if(audioBuffer){
+          codificadorAudio=new AudioEncoder({output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),error:e=>console.error(e)});
+          codificadorAudio.configure(formatoAudio.cfg);
+        }
+      }catch(e){ muxer=null; codificador=null; codificadorAudio=null; }
     }
+    let trilha=null;
     if(!codificador){
-      modo="webm";
       const fluxo=tela.captureStream(0);
       gravador=new MediaRecorder(fluxo,{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",videoBitsPerSecond:5_000_000});
       gravador.ondataavailable=e=>{ if(e.data.size) pedacos.push(e.data); };
-      gravador.start(200);
-      var trilha=fluxo.getVideoTracks()[0];
+      gravador.start(200); trilha=fluxo.getVideoTracks()[0];
     }
 
-    let refInicial=null, poseSuave=null, achouAlgum=false; const tempos={busca:0,leitura:0,desenho:0,codifica:0}; let marca=performance.now(); const cron=(k)=>{const a=performance.now(); tempos[k]+=a-marca; marca=a;};
-    // captura sequencial: toca o vídeo e pausa a cada quadro (rápido e sem travar)
-    const usarRVFC = typeof video.requestVideoFrameCallback === "function";
-    let proximoQuadro = null;
+    let refInicial=null, poseSuave=null, achouAlgum=false, espelhar=null;
+    const angulosAnteriores={};
+    const usarRVFC=typeof video.requestVideoFrameCallback==="function";
+    let proximoQuadro=null;
     if(usarRVFC){
-      video.currentTime = 0;
-      proximoQuadro = new Promise(ok=>video.requestVideoFrameCallback((agora,meta)=>ok(meta.mediaTime)));
+      video.currentTime=0;
+      proximoQuadro=new Promise(ok=>video.requestVideoFrameCallback((agora,meta)=>ok(meta.mediaTime)));
       await video.play().catch(()=>{});
     }
-    for(let q=0;q<totalQuadros;q++){ if(cancelado) throw new Error("Geração cancelada por você.");
+    const mini=document.createElement("canvas");
+    for(let q=0;q<totalQuadros;q++){
+      if(cancelado) throw new Error("Geração cancelada por você.");
       const t=q/fps;
-      marca=performance.now();
       if(usarRVFC){
-        const tempoMidia = await Promise.race([proximoQuadro, new Promise(ok=>setTimeout(()=>ok(video.currentTime),2000))]);
+        await Promise.race([proximoQuadro,new Promise(ok=>setTimeout(()=>ok(video.currentTime),2000))]);
         video.pause();
-        if(tempoMidia >= duracao-0.02 && q>0){ /* último quadro */ }
-        proximoQuadro = new Promise(ok=>video.requestVideoFrameCallback((agora,meta)=>ok(meta.mediaTime)));
+        proximoQuadro=new Promise(ok=>video.requestVideoFrameCallback((agora,meta)=>ok(meta.mediaTime)));
         if(q<totalQuadros-1) video.play().catch(()=>{});
-      } else {
-        await buscar(video, Math.min(t, duracao-0.01));
-      }
-      cron("busca");
-      // reduz o quadro do vídeo pra leitura rápida
-      if(!window._mini){ window._mini=document.createElement("canvas"); }
-      const mini=window._mini, mw=224, mh=Math.round(224*video.videoHeight/video.videoWidth);
+      } else await buscar(video,Math.min(t,duracao-0.01));
+      const mw=224, mh=Math.max(2,Math.round(224*video.videoHeight/video.videoWidth));
       if(mini.width!==mw||mini.height!==mh){ mini.width=mw; mini.height=mh; }
       mini.getContext("2d").drawImage(video,0,0,mw,mh);
-      const det=motorAtivo.detectForVideo(mini, carimbo+=42); cron("leitura");
+      const det=motor.detectForVideo(mini,carimbo+=42);
       let poseAlvo=null;
       if(det.landmarks?.length){
         achouAlgum=true;
-        const ref=det.landmarks[0].map(p=>({x:p.x*video.videoWidth, y:p.y*video.videoHeight}));
+        let ref=det.landmarks[0].map(p=>({x:p.x*video.videoWidth,y:p.y*video.videoHeight,z:p.z,visibility:p.visibility}));
+        if(espelhar===null){
+          const modo=$("espelho").value;
+          if(modo==="espelhado") espelhar=true;
+          else if(modo==="direto") espelhar=false;
+          else { // automático: mão do celular da foto copia a mão do celular do vídeo
+            const maoFoto=maoLevantada(poseModelo), maoVideo=maoLevantada(ref);
+            espelhar=(maoFoto>0&&maoVideo>0&&maoFoto!==maoVideo);
+          }
+          window.__debug.espelhar=espelhar;
+        }
+        if(espelhar) ref=espelharPose(ref);
         if(!refInicial) refInicial=ref;
-        poseAlvo=transferirPose(poseModelo, ref, refInicial, forca);
-      } else if(poseSuave){ poseAlvo=poseSuave; }
-      else { poseAlvo=poseModelo; }
-      if(poseSuave && suavidade>0)
-        poseAlvo=poseAlvo.map((p,i)=>({x:poseSuave[i].x+(p.x-poseSuave[i].x)*(1-suavidade), y:poseSuave[i].y+(p.y-poseSuave[i].y)*(1-suavidade)}));
+        poseAlvo=transferirPose(poseModelo,ref,refInicial,forca,angulosAnteriores);
+      } else if(poseSuave) poseAlvo=poseSuave;
+      else poseAlvo=Object.assign(poseModelo.slice(),{_raiz:meio(poseModelo[23],poseModelo[24]),_centroOmbro:meio(poseModelo[11],poseModelo[12])});
+      // suavização que não atrasa a dança: movimento rápido passa, tremida é filtrada
+      if(poseSuave&&suavidade>0){
+        const suave=poseAlvo.map((p,i)=>{
+          const anterior=poseSuave[i]; if(!anterior) return p;
+          const salto=dist(p,anterior);
+          const alfa=limita(1-suavidade+salto/(fotoCanvas.height*0.06),0.25,1);
+          return {x:anterior.x+(p.x-anterior.x)*alfa, y:anterior.y+(p.y-anterior.y)*alfa};
+        });
+        suave._frentePerna=poseAlvo._frentePerna; suave._frenteBraco=poseAlvo._frenteBraco;
+        // raiz e ombros acompanham a média dos pontos suavizados
+        suave._raiz=meio(suave[23],suave[24]); suave._centroOmbro=meio(suave[11],suave[12]);
+        poseAlvo=suave;
+      }
       poseSuave=poseAlvo;
       // fundo
       if(fundoTipo==="verde"){ ctx.fillStyle="#00b140"; ctx.fillRect(0,0,saidaLargura,saidaAltura); }
@@ -395,29 +772,47 @@ $("gerar").onclick = async ()=>{
         ctx.save(); ctx.filter="blur(18px) brightness(.55) saturate(1.2)";
         ctx.drawImage(fotoCanvas,-30,-30,saidaLargura+60,saidaAltura+60); ctx.restore();
       }
-      const pontosAlvo=pontosMalha(poseAlvo).map(p=>({x:p.x*k,y:p.y*k}));
-      const fonteEscalada=pontosFonte; // recorte está na escala da foto; transformamos via ctx
-      ctx.save(); ctx.scale(1,1);
-      for(const tri of triangulos){
-        const s=tri.map(i=>fonteEscalada[i]);
-        const d=tri.map(i=>pontosAlvo[i]);
-        // desenha o recorte (escala foto) nos triângulos da saída
-        desenharTriangulo(ctx, recorte, s, d);
+      // ordem das camadas: perna de trás, perna da frente, tronco, braço de trás, braço da frente
+      const porNome=nome=>partes.find(p=>p.nome===nome);
+      const frentePerna=poseAlvo._frentePerna||"E", trasPerna=frentePerna==="E"?"D":"E";
+      const frenteBraco=poseAlvo._frenteBraco||"D", trasBraco=frenteBraco==="E"?"D":"E";
+      for(const parte of [porNome("perna"+trasPerna),porNome("perna"+frentePerna),porNome("tronco"),
+                          porNome("braco"+trasBraco),porNome("braco"+frenteBraco)]){
+        const posicoes=deformar(parte.malha,ossos,poseAlvo,k);
+        if(parte.desenhista){ parte.desenhista.desenhar(posicoes); ctx.drawImage(parte.desenhista.canvas,0,0); }
+        else for(const [ia,ib,ic] of chunk3(parte.malha.indices)){
+          desenharTriangulo2D(ctx,parte.canvas,
+            [parte.malha.vertices[ia],parte.malha.vertices[ib],parte.malha.vertices[ic]],
+            [ia,ib,ic].map(i=>({x:posicoes[i*2],y:posicoes[i*2+1]})));
+        }
       }
-      ctx.restore(); cron("desenho");
       if(codificador){
         const quadro=new VideoFrame(tela,{timestamp:Math.round(t*1e6),duration:Math.round(1e6/fps)});
         codificador.encode(quadro,{keyFrame:q%48===0}); quadro.close();
         while(codificador.encodeQueueSize>8) await new Promise(r=>setTimeout(r,10));
       } else { trilha.requestFrame(); await new Promise(r=>setTimeout(r,1000/fps)); }
-      cron("codifica"); if(q%12===11) console.log("tempos ms/quadro "+JSON.stringify(Object.fromEntries(Object.entries(tempos).map(([k,v])=>[k,Math.round(v/(q+1))]))));
       dentro.style.width=(2+96*(q+1)/totalQuadros)+"%";
       status(`Gerando… quadro ${q+1} de ${totalQuadros} (${Math.round((q+1)/totalQuadros*100)}%) — tudo no seu aparelho.`);
       if(q%4===0) await new Promise(r=>setTimeout(r,0));
     }
     if(!achouAlgum) throw new Error("Não achei pessoa no vídeo de referência. Use vídeo com uma pessoa de corpo inteiro visível.");
-    status("Finalizando o vídeo…"); let blob, nome;
+    status("Finalizando o vídeo…");
+    let blob,nome;
     if(codificador){
+      if(codificadorAudio&&audioBuffer){
+        const canais=[audioBuffer.getChannelData(0),audioBuffer.getChannelData(1)];
+        const total=canais[0].length, passo=1024;
+        for(let inicio=0;inicio<total;inicio+=passo){
+          const n=Math.min(passo,total-inicio);
+          const dados=new Float32Array(n*2);
+          dados.set(canais[0].subarray(inicio,inicio+n),0);
+          dados.set(canais[1].subarray(inicio,inicio+n),n);
+          const amostra=new AudioData({format:"f32-planar",sampleRate:44100,numberOfFrames:n,numberOfChannels:2,
+            timestamp:Math.round(inicio/44100*1e6),data:dados});
+          codificadorAudio.encode(amostra); amostra.close();
+        }
+        await codificadorAudio.flush();
+      }
       await codificador.flush(); muxer.finalize();
       blob=new Blob([muxer.target.buffer],{type:"video/mp4"}); nome="modelo-copia-movimento.mp4";
     } else {
@@ -428,13 +823,18 @@ $("gerar").onclick = async ()=>{
     const res=$("resultado"); res.src=url; res.style.display="block";
     const baixar=$("baixar"); baixar.href=url; baixar.download=nome; baixar.style.display="block";
     dentro.style.width="100%";
-    window._terminou=true; status(`Pronto! 🎉 Vídeo de ${duracao.toFixed(1)}s gerado (${(blob.size/1048576).toFixed(1)} MB). Assista acima e baixe. Não gostou? Ajuste força/suavidade e gere de novo.`,"ok");
+    window._terminou=true;
+    status(`Pronto! 🎉 Vídeo de ${duracao.toFixed(1)}s gerado (${(blob.size/1048576).toFixed(1)} MB)${codificadorAudio?" com a música do vídeo":""}. Assista acima e baixe.`,"ok");
     res.scrollIntoView({behavior:"smooth"});
   }catch(e){
-    console.error(e);
-    status("❌ "+(e.message||"Algo deu errado. Tente outra foto/vídeo."),"erro");
+    console.error(e); window._erro=true;
+    const msg=/fetch|import|network|load/i.test(e.message||"")
+      ? "Não consegui baixar os motores gratuitos. Confira a internet e toque em GERAR de novo."
+      : (e.message||"Algo deu errado. Tente outra foto/vídeo.");
+    status("❌ "+msg,"erro");
   }finally{ gerando=false; $("cancelar").style.display="none"; pronto(); }
 };
+function chunk3(arr){ const out=[]; for(let i=0;i<arr.length;i+=3) out.push([arr[i],arr[i+1],arr[i+2]]); return out; }
 </script>
 </body>
 </html>
