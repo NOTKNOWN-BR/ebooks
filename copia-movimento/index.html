@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Copia Movimento v3 — sua modelo dançando igual ao vídeo, no cenário da foto</title>
+<title>Copia Movimento v4 — sua modelo dançando igual ao vídeo, no cenário da foto</title>
 <style>
 :root{--fundo:#0b0e1a;--card:#151a2e;--card2:#1c2340;--texto:#f2f4ff;--muted:#9aa3c7;--rosa:#ff2e88;--ciano:#19d3ff;--verde:#2ee66b;--borda:#2a3260}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1450,transparent),radial-gradient(800px 400px at 0% 0%,#06304a,transparent),var(--fundo);color:var(--texto)}
@@ -40,7 +40,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <body>
 <header>
 <h1>🎬 <span class="a">COPIA</span> <span class="b">MOVIMENTO</span></h1>
-<div class="versao">v3 — mantém o cenário da foto</div>
+<div class="versao">v4 — sem partes faltando, cenário mantido</div>
 <p class="sub">Envie a foto da sua modelo e o vídeo da dança. O app recorta a modelo de verdade, lê cada movimento do vídeo e faz ela repetir igual, no mesmo ritmo — <b>tudo processado no seu navegador</b>, no PC ou no celular, sem enviar nada pra nuvem.</p>
 </header>
 <main>
@@ -89,11 +89,11 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <a id="baixar" download="modelo-copia-movimento.mp4">⬇️ BAIXAR O VÍDEO PRONTO</a>
 
 <section class="card aviso">
-<b>Como funciona de verdade:</b> os motores gratuitos do MediaPipe (Google) agora moram <b>no próprio site do app</b> — nada depende de CDN de terceiros; na primeira vez o navegador baixa e depois ficam em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>. A v3 recorta a modelo com segmentação real, move cada parte do corpo como peça firme e <b>mantém o cenário da foto</b> atrás dela dançando (dá pra trocar em Ajustes → Fundo atrás da modelo), copiando os ângulos e o ritmo do vídeo de referência.
+<b>Como funciona de verdade:</b> os motores gratuitos do MediaPipe (Google) agora moram <b>no próprio site do app</b> — nada depende de CDN de terceiros; na primeira vez o navegador baixa e depois ficam em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>. A v4 recorta a modelo com segmentação real, move cada parte do corpo como peça firme e <b>mantém o cenário da foto</b> atrás dela dançando (dá pra trocar em Ajustes → Fundo atrás da modelo), copiando os ângulos e o ritmo do vídeo de referência.
 <br><br><b>Expectativa honesta:</b> é animação 2D inteligente a partir de uma foto só, não os geradores pagos de IA que recriam a pessoa em 3D. Dança de frente, corpo inteiro visível = resultado bem melhor. Giros de costas, agachamentos extremos e roupa muito solta ainda podem estranhar um pouco, porque a foto não mostra o que está escondido atrás do corpo.
 </section>
 </main>
-<footer>Copia Movimento v3 — feito com MediaPipe Pose Landmarker + Selfie Segmenter (Google, Apache 2.0) e mp4-muxer (MIT), 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
+<footer>Copia Movimento v4 — feito com MediaPipe Pose Landmarker + Selfie Segmenter (Google, Apache 2.0) e mp4-muxer (MIT), 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -333,7 +333,7 @@ function distSegmento(p,a,b){
 function montarMalha(modelo, ossos, caixa, fotoW, fotoH, ossosPermitidos=null, papel=null){
   const ombroC=meio(modelo[11],modelo[12]), quadrilC=meio(modelo[23],modelo[24]);
   const tronco=dist(quadrilC,ombroC)||1;
-  const passo=Math.max(7,(caixa.x1-caixa.x0)/42);
+  const passo=Math.max(5,(caixa.x1-caixa.x0)/60);
   const cols=Math.max(2,Math.ceil((caixa.x1-caixa.x0)/passo)+1);
   const linhas=Math.max(2,Math.ceil((caixa.y1-caixa.y0)/passo)+1);
   const vertices=[], pesos=[];
@@ -363,6 +363,10 @@ function montarMalha(modelo, ossos, caixa, fotoW, fotoH, ossosPermitidos=null, p
       }
       else if(osso.tipo==="braco"){
         const pertoDaMao=dist(p,osso.pulso)<compOsso*0.30;
+        // mão e celular são peça firme do antebraço: nada de misturar com o braço
+        // de cima (era isso que quebrava o celular em mancha e cortava os dedos)
+        const maoLevantada=osso.pulso.y<ombroC.y+tronco*0.35;
+        if(dist(p,osso.pulso)<tronco*(maoLevantada?0.62:0.20)) w*=osso.nome.startsWith("ante")?200:0.0001;
         if(p.y>quadrilC.y+tronco*0.02&&!(pertoDaMao&&d<tronco*0.14)) w*=0.001; // calça não segue a mão
         else if(p.y>quadrilC.y-tronco*0.32&&d>tronco*0.09) w*=0.01; // barra da blusa fica, só a manga vai
         else if(!foraDoTronco&&p.y>ombroC.y&&p.y<quadrilC.y&&d>tronco*0.10) w*=0.03; // peito/barriga ficam
@@ -371,6 +375,8 @@ function montarMalha(modelo, ossos, caixa, fotoW, fotoH, ossosPermitidos=null, p
       else if(osso.tipo==="perna"){
         if(p.y<quadrilC.y-tronco*0.16) w*=0.001;           // blusa não segue a coxa
         else if(p.y>quadrilC.y) w*=2.4;
+        if(osso.nome.startsWith("pe")&&dist(p,osso.a)<tronco*0.30) w*=25; // tênis firme
+        if(osso.nome.startsWith("canela")&&p.y>osso.b.y+tronco*0.05) w*=0.01;
       }
       return [oi,w];
     }).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]).slice(0,4);
@@ -494,6 +500,35 @@ function desenharTriangulo2D(ctx, img, s, d){
   ctx.restore();
 }
 
+// Fecha buracos da máscara (entre dedos, celular, manga): fechamento morfológico
+// + preenchimento de buracos internos + dilatação leve. Sem isso a segmentação
+// come pedaços e o resultado sai com partes faltando.
+function fecharMascara(dados,w,h){
+  let bin=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) bin[i]=dados[i]>0.45?1:0;
+  const dilata=(src,r)=>{ let atual=src;
+    for(let k=0;k<r;k++){ const nova=Uint8Array.from(atual);
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(atual[y*w+x]) continue;
+        if((x>0&&atual[y*w+x-1])||(x<w-1&&atual[y*w+x+1])||(y>0&&atual[(y-1)*w+x])||(y<h-1&&atual[(y+1)*w+x])) nova[y*w+x]=1; }
+      atual=nova; } return atual; };
+  const erode=(src,r)=>{ let atual=src;
+    for(let k=0;k<r;k++){ const nova=Uint8Array.from(atual);
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!atual[y*w+x]) continue;
+        if(x===0||y===0||x===w-1||y===h-1||!atual[y*w+x-1]||!atual[y*w+x+1]||!atual[(y-1)*w+x]||!atual[(y+1)*w+x]) nova[y*w+x]=0; }
+      atual=nova; } return atual; };
+  bin=erode(dilata(bin,3),2);            // fechamento: tampa vãos e fica 1px maior
+  // buracos internos = fundo que não alcança a borda
+  const fora=new Uint8Array(w*h), fila=[];
+  for(let x=0;x<w;x++){ if(!bin[x]){fora[x]=1;fila.push(x);} const b=(h-1)*w+x; if(!bin[b]){fora[b]=1;fila.push(b);} }
+  for(let y=0;y<h;y++){ const a=y*w,b=y*w+w-1; if(!bin[a]){fora[a]=1;fila.push(a);} if(!bin[b]){fora[b]=1;fila.push(b);} }
+  for(let c=0;c<fila.length;c++){ const idx=fila[c],x=idx%w,y=(idx/w)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const xx=x+dx,yy=y+dy;
+      if(xx<0||yy<0||xx>=w||yy>=h) continue; const j=yy*w+xx;
+      if(!bin[j]&&!fora[j]){ fora[j]=1; fila.push(j); } } }
+  for(let i=0;i<w*h;i++) if(bin[i]||!fora[i]) dados[i]=Math.max(dados[i],0.94);
+  return dados;
+}
+
 // ---------- recorte real da pessoa ----------
 async function recortarPessoa(fotoCanvas, poseModelo){
   const recorte=document.createElement("canvas");
@@ -505,8 +540,8 @@ async function recortarPessoa(fotoCanvas, poseModelo){
       try{ segmentador.segment(fotoCanvas,res=>{
         const m=res.confidenceMasks?.[res.confidenceMasks.length-1];
         if(!m) return ok(null);
-        const dados=Float32Array.from(m.getAsFloat32Array());
         const w=m.width, h=m.height;
+        const dados=fecharMascara(Float32Array.from(m.getAsFloat32Array()),w,h);
         res.confidenceMasks.forEach(x=>{ try{x.close();}catch(_){}} );
         ok({dados,w,h});
       }); }catch(e){ ok(null); }
@@ -519,7 +554,7 @@ async function recortarPessoa(fotoCanvas, poseModelo){
       for(let y=0;y<h;y++) for(let x=0;x<w;x++){
         const i=y*w+x, v=dados[i];
         // borda firme: corta o halo do fundo sem serrilhar
-        const alfa=limita((v-0.40)/0.28,0,1);
+        const alfa=limita((v-0.30)/0.30,0,1);
         im.data[i*4+3]=Math.round(alfa*255);
         if(v>0.5){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
       }
@@ -571,7 +606,7 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
     const {dados,w,h}=recorteInfo.mascara;
     alfaPessoa=(x,y)=>{
       const mx=limita(Math.floor(x/W*w),0,w-1), my=limita(Math.floor(y/H*h),0,h-1);
-      return limita((dados[my*w+mx]-0.40)/0.28,0,1);
+      return limita((dados[my*w+mx]-0.30)/0.30,0,1);
     };
   } else {
     const dados=recorteInfo.recorte.getContext("2d").getImageData(0,0,W,H).data;
@@ -585,8 +620,17 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
   const distPerna=(p,lado)=>Math.min(...["coxa","canela","pe"].map(n=>{
     const o=ossos[idxOsso(n+lado)]; return distSegmento(p,o.a,o.b); }));
   const pulso=lado=>poseModelo[lado==="E"?15:16];
-  const ehBraco=(p,lado,limite=0.21)=>{
+  const cotovelo=lado=>poseModelo[lado==="E"?13:14];
+  // cápsula mão+celular: do pulso pra frente na direção do antebraço
+  const naMao=(p,lado,folga=0)=>{
+    const pu=pulso(lado), co=cotovelo(lado);
+    const ponta={x:pu.x+(pu.x-co.x)*0.95, y:pu.y+(pu.y-co.y)*0.95};
+    return distSegmento(p,pu,ponta)<tronco*(0.17+folga)||dist(p,pu)<tronco*(0.26+folga);
+  };
+  const ehBraco=(p,lado,limite=0.125)=>{
     const d=distBraco(p,lado), ladoX=lado==="E"?1:-1;
+    const maoAlta=pulso(lado).y<ombroC.y+tronco*0.35;
+    if(dist(p,pulso(lado))<tronco*(maoAlta?0.48:0.19)) return true; // mão + celular inteiros; mão baixa não arrasta a blusa
     if(d>tronco*limite) return false;
     if(p.y>quadrilC.y+tronco*0.02&&!(dist(p,pulso(lado))<tronco*0.34&&d<tronco*0.15)) return false;
     if(p.y<ombroC.y-tronco*0.05&&dist(p,pulso(lado))>tronco*0.40) return false; // cabelo/rosto não é braço, celular sim
@@ -595,21 +639,26 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
   };
   const ehPerna=(p,lado)=>{
     if(p.y<quadrilC.y-tronco*0.02) return false;
-    if(Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.34) return false; // mão sobre a coxa é do braço
+    // mão sobre a coxa NÃO abre buraco na calça: a perna inclui a coxa inteira
+    // e a mão (camada do braço, desenhada depois) fica por cima
+    if(naMao(p,"E",0.05)||naMao(p,"D",0.05)) return false; // mão não é calça (tampão cobre)
     const outra=lado==="E"?"D":"E";
-    return distPerna(p,lado)<=distPerna(p,outra)&&distPerna(p,lado)<tronco*0.46;
+    return distPerna(p,lado)<=distPerna(p,outra)+tronco*0.09&&distPerna(p,lado)<tronco*0.52;
   };
   const pertoDeMao=p=>Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.36&&p.y>quadrilC.y-tronco*0.12;
   const definicoes=[
     {nome:"pernaD", ossos:["tronco","coxaD","canelaD","peD"], papel:{junta:poseModelo[24]}, regiao:p=>ehPerna(p,"D")},
     {nome:"pernaE", ossos:["tronco","coxaE","canelaE","peE"], papel:{junta:poseModelo[23]}, regiao:p=>ehPerna(p,"E")},
     {nome:"tronco", ossos:["tronco","cabeca"],
-     regiao:p=>p.y<quadrilC.y+tronco*0.06&&!ehBraco(p,"E",0.13)&&!ehBraco(p,"D",0.13)&&
-       !(Math.min(dist(p,pulso("E")),dist(p,pulso("D")))<tronco*0.27&&p.y>quadrilC.y-tronco*0.12)},
+     // tronco desce até o quadril/coxa alta com sobreposição generosa: quando o
+     // braço/perna sai do lugar, embaixo continua cheio, sem vão claro
+     regiao:p=>p.y<quadrilC.y+tronco*0.10&&
+       !(distBraco(p,"E")<tronco*0.115||distBraco(p,"D")<tronco*0.115)&&
+       !naMao(p,"E",0)&&!naMao(p,"D",0)},
     {nome:"bracoD", ossos:["tronco","bracoD","anteD"], papel:{junta:poseModelo[12]}, regiao:p=>ehBraco(p,"D")},
     {nome:"bracoE", ossos:["tronco","bracoE","anteE"], papel:{junta:poseModelo[11]}, regiao:p=>ehBraco(p,"E")},
   ];
-  const escalaMascara=0.5, mw=Math.round(W*escalaMascara), mh=Math.round(H*escalaMascara);
+  const escalaMascara=0.75, mw=Math.round(W*escalaMascara), mh=Math.round(H*escalaMascara);
   return definicoes.map(def=>{
     const mc=document.createElement("canvas"); mc.width=mw; mc.height=mh;
     const mctx=mc.getContext("2d"); const im=mctx.createImageData(mw,mh);
@@ -624,7 +673,7 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
     mctx.putImageData(im,0,0);
     const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
     const ctx=canvas.getContext("2d");
-    if(def.nome==="tronco"){
+    if(def.nome==="tronco"||def.nome.startsWith("perna")){
       // preenchimento sob os braços: interpola a cor das bordas de cada linha
       // (parede/blusa continuam, sem fantasma do celular nem da mão)
       const preenchido=document.createElement("canvas"); preenchido.width=mw; preenchido.height=mh;
@@ -634,13 +683,28 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
       const marcado=new Uint8Array(mw*mh);
       for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
         const p={x:(i+0.5)/escalaMascara,y:(j+0.5)/escalaMascara};
-        if(alfaPessoa(p.x,p.y)>0.20&&p.y>ombroC.y-tronco*0.02&&p.y<quadrilC.y-tronco*0.10&&(ehBraco(p,"E",0.13)||ehBraco(p,"D",0.13))) marcado[j*mw+i]=1;
+        const zonaTampao=def.nome==="tronco"
+          ? (p.y>ombroC.y-tronco*0.02&&p.y<quadrilC.y+tronco*0.10&&
+             (ehBraco(p,"E",0.135)||ehBraco(p,"D",0.135)||naMao(p,"E",0.03)||naMao(p,"D",0.03)))
+          : (p.y>quadrilC.y-tronco*0.15&&(naMao(p,"E",0.08)||naMao(p,"D",0.08)));
+        if(alfaPessoa(p.x,p.y)>0.20&&zonaTampao) marcado[j*mw+i]=1;
+      }
+      const original=Uint8ClampedArray.from(px);
+      for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+        if(!marcado[j*mw+i]) continue;
+        const p={x:(i+0.5)/escalaMascara,y:(j+0.5)/escalaMascara};
+        const espX=Math.round((2*eixoEm(p.y)-p.x)*escalaMascara-0.5);
+        if(espX>=0&&espX<mw&&!marcado[j*mw+espX]){
+          const o=(j*mw+i)*4, mo=(j*mw+espX)*4;
+          px[o]=original[mo]*0.97; px[o+1]=original[mo+1]*0.97; px[o+2]=original[mo+2]*0.97;
+          marcado[j*mw+i]=2;
+        }
       }
       for(let j=0;j<mh;j++){
         let i=0;
         while(i<mw){
-          if(!marcado[j*mw+i]){ i++; continue; }
-          let fim=i; while(fim<mw&&marcado[j*mw+fim]) fim++;
+          if(marcado[j*mw+i]!==1){ i++; continue; }
+          let fim=i; while(fim<mw&&marcado[j*mw+fim]===1) fim++;
           const esq=i>0?(j*mw+i-1)*4:-1, dir=fim<mw?(j*mw+fim)*4:-1;
           // cor do lado de dentro do corpo (blusa/calça), com sombra leve sob o braço;
           // nunca a cor clara da parede, que virava mancha
@@ -658,7 +722,7 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
       const fundo=document.createElement("canvas"); fundo.width=W; fundo.height=H;
       const fctx=fundo.getContext("2d");
       fctx.imageSmoothingEnabled=true; fctx.imageSmoothingQuality="high";
-      fctx.filter="blur(3px)"; fctx.drawImage(preenchido,0,0,W,H); fctx.filter="none";
+      fctx.filter="blur(1.5px)"; fctx.drawImage(preenchido,0,0,W,H); fctx.filter="none";
       // preenchimento só onde o braço estava (não cobre calça nem fundo)
       const mascaraPre=document.createElement("canvas"); mascaraPre.width=mw; mascaraPre.height=mh;
       const mpctx=mascaraPre.getContext("2d"); const mpim=mpctx.createImageData(mw,mh);
@@ -667,13 +731,15 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
       fctx.globalCompositeOperation="destination-in";
       fctx.filter="blur(2px)"; fctx.drawImage(mascaraPre,0,0,W,H); fctx.filter="none";
       ctx.drawImage(fundo,0,0);
+      def._preenchimento=fundo;
     }
     const nitida=document.createElement("canvas"); nitida.width=W; nitida.height=H;
     const nctx=nitida.getContext("2d"); nctx.drawImage(fotoCanvas,0,0);
     nctx.globalCompositeOperation="destination-in";
     nctx.imageSmoothingEnabled=true; nctx.imageSmoothingQuality="high";
-    nctx.filter="blur(1.2px)"; nctx.drawImage(mc,0,0,W,H); nctx.filter="none";
+    nctx.filter="blur(0.7px)"; nctx.drawImage(mc,0,0,W,H); nctx.filter="none";
     ctx.drawImage(nitida,0,0);
+
     const folga=W*0.025;
     const caixa={x0:Math.max(0,x0-folga),y0:Math.max(0,y0-folga),
                  x1:Math.min(W,x1+folga),y1:Math.min(H,y1+folga)};
@@ -688,7 +754,7 @@ function alfaDaPessoa(recorteInfo, W, H){
     const {dados,w,h}=recorteInfo.mascara;
     return (x,y)=>{
       const mx=limita(Math.floor(x/W*w),0,w-1), my=limita(Math.floor(y/H*h),0,h-1);
-      return limita((dados[my*w+mx]-0.40)/0.28,0,1);
+      return limita((dados[my*w+mx]-0.30)/0.30,0,1);
     };
   }
   const dados=recorteInfo.recorte.getContext("2d").getImageData(0,0,W,H).data;
@@ -968,10 +1034,11 @@ $("gerar").onclick=async()=>{
           const cx=(peE.x+peD.x)/2*k, cy=Math.max(peE.y,peD.y)*k+saidaAltura*0.012;
           const larg=Math.max(saidaLargura*0.16,Math.abs(peE.x-peD.x)*k*1.15);
           ctx.save();
-          const gSombra=ctx.createRadialGradient(cx,cy,2,cx,cy,larg);
-          gSombra.addColorStop(0,"rgba(0,0,0,.34)"); gSombra.addColorStop(1,"rgba(0,0,0,0)");
+          ctx.translate(cx,cy); ctx.scale(1,0.22);
+          const gSombra=ctx.createRadialGradient(0,0,2,0,0,larg);
+          gSombra.addColorStop(0,"rgba(0,0,0,.26)"); gSombra.addColorStop(0.65,"rgba(0,0,0,.12)"); gSombra.addColorStop(1,"rgba(0,0,0,0)");
           ctx.fillStyle=gSombra;
-          ctx.beginPath(); ctx.ellipse(cx,cy,larg,larg*0.22,0,0,Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0,0,larg,0,Math.PI*2); ctx.fill();
           ctx.restore();
         }
       }
