@@ -14,6 +14,7 @@
         border-radius:50%;background:rgba(20,28,40,.5);border:2px solid rgba(200,215,235,.45);
         color:#dfe8f5;align-items:center;justify-content:center;font-family:Georgia,serif}
   body.touch .tbtn{display:flex}
+  body.touch.menu .tbtn{display:none} /* botões de toque só no gameplay */
   .tbtn.on{background:rgba(120,170,220,.55)}
   #hint{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;color:#5d6b7d;pointer-events:none;z-index:4}
   body.touch #hint{display:none}
@@ -72,7 +73,7 @@ for(const k in TEX_SRC){
   im.onload=()=>{TEX_PAT[k]=ctx.createPattern(im,'repeat')};
   im.src=TEX_SRC[k];
 }
-const AREA_TEX={vila:'brick',caverna:'rock',jardim:'moss',profundo:'rock',coracao:'stone'};
+const AREA_TEX={vila:'brick',caverna:'rock',jardim:'moss',nevoa:'stone',fungos:'moss',chuva:'brick',agua:'rock',cristal:'stone',profundo:'rock',coracao:'stone'};
 
 /* ---------------- layout / tela cheia ---------------- */
 function fit(){
@@ -235,13 +236,14 @@ function defaultSave(){return{
   charmsOwned:[],charmsEquipped:[],
   bench:{room:'vila',x:8,y:17},
   visited:['vila'],pickups:[],bosses:{},gates:{},shop:{},
-  hasMap:false,shade:null,ended:false,playtime:0
+  hasMap:false,shade:null,ended:false,playtime:0,skin:'vigia'
 }}
 let S=defaultSave();
 function loadSave(){
   try{const raw=localStorage.getItem(SAVE_KEY);
     if(raw){const d=JSON.parse(raw);const base=defaultSave();
       S=Object.assign(base,d);S.abilities=Object.assign(base.abilities,d.abilities||{});
+      if(typeof S.skin!=='string')S.skin='vigia'; // save antigo sem skin
       S.bench=Object.assign(base.bench,d.bench||{});}
   }catch(e){}
 }
@@ -263,9 +265,14 @@ const notchUsed=()=>S.charmsEquipped.reduce((a,id)=>a+(CHARMS[id]?CHARMS[id].cos
 
 /* ---------------- mundo ---------------- */
 const THEMES={
-  vila:{sky:['#232f4a','#0b101d'],far:'#2b3a5c',mid:'#35486e',ground:'#454f66',top:'#b9cbe4',accent:'#ffd98f',dark:0.22,glow:'255,205,120',fog:'170,195,235',plant:'#7fae8a',sil:'#060a12'},
-  caverna:{sky:['#182635','#070c12'],far:'#22364c',mid:'#2d4763',ground:'#3d4f68',top:'#c4e2f2',accent:'#a8ecff',dark:0.42,glow:'150,225,255',fog:'150,200,230',plant:'#6fb8a8',sil:'#04080d'},
+  vila:{sky:['#2a3448','#0d1220'],far:'#36425c',mid:'#42506e',ground:'#4a5468',top:'#c8d4e8',accent:'#ffe9b8',dark:0.22,glow:'255,220,150',fog:'170,190,225',plant:'#7fae8a',sil:'#070b14'},
+  caverna:{sky:['#12303a','#06141a'],far:'#1a4250',mid:'#23586a',ground:'#2c4a56',top:'#a8e0e8',accent:'#7ae8e0',dark:0.4,glow:'130,230,225',fog:'140,205,215',plant:'#5aa89a',sil:'#041014'},
   jardim:{sky:['#17352a','#07120d'],far:'#21483a',mid:'#2c5f4a',ground:'#3a5f49',top:'#c2e8b8',accent:'#ffe6a8',dark:0.28,glow:'255,230,160',fog:'170,230,190',plant:'#8fd89a',sil:'#04100a'},
+  nevoa:{sky:['#3a2440','#160c1e'],far:'#4e3260',mid:'#684478',ground:'#54405e',top:'#f0c8e8',accent:'#ffb8e0',dark:0.34,glow:'255,170,220',fog:'225,175,225',plant:'#c88ab8',sil:'#0e0716'},
+  fungos:{sky:['#38260f','#170f06'],far:'#4e3818',mid:'#6a4c22',ground:'#5c4630',top:'#f2d49a',accent:'#ffb35c',dark:0.36,glow:'255,180,90',fog:'235,195,140',plant:'#d89a4a',sil:'#120a04'},
+  chuva:{sky:['#16324a','#081826'],far:'#1e4666',mid:'#2a5c84',ground:'#36506a',top:'#b8e4f4',accent:'#8fe0ff',dark:0.3,glow:'150,220,255',fog:'160,210,240',plant:'#6ab8c8',sil:'#05101c'},
+  agua:{sky:['#0e2e2c','#051514'],far:'#16423e',mid:'#1e5a52',ground:'#2c4e4a',top:'#a8e8d8',accent:'#6ae8c8',dark:0.38,glow:'120,235,200',fog:'150,225,205',plant:'#4ab89a',sil:'#03100e'},
+  cristal:{sky:['#32204e','#120a24'],far:'#462c6a',mid:'#5c3c8a',ground:'#50406e',top:'#e8c8ff',accent:'#ff9ae0',dark:0.34,glow:'255,150,225',fog:'215,180,245',plant:'#b88ad8',sil:'#0a0518'},
   profundo:{sky:['#2e1a1c','#0f0708'],far:'#45262c',mid:'#5c3238',ground:'#5c4044',top:'#f2c49a',accent:'#ffb37a',dark:0.52,glow:'255,160,90',fog:'235,180,150',plant:'#a87a5c',sil:'#0d0506'},
   coracao:{sky:['#2c2148','#0d0918'],far:'#3d2f66',mid:'#50407e',ground:'#584a7e',top:'#e0d2ff',accent:'#ffe9a8',dark:0.36,glow:'255,225,160',fog:'205,190,245',plant:'#9a86c8',sil:'#070512'}
 };
@@ -302,10 +309,10 @@ function RM(id,name,area,w,h,o){
   r.pickups=o.pickups||[];r.npcs=o.npcs||[];
   ROOMS[id]=r;return r;
 }
-const EX=(x,y,to,tx,ty,req)=>({x,y,w:1.4,h:3,to,tx,ty,req:req||null});
+const EX=(x,y,to,tx,ty,req,label)=>({x,y,w:1.4,h:3,to,tx,ty,req:req||null,label:label||null});
 
 /* --- VILA DE VÉSPERA --- */
-RM('vila','Vila de Véspera','vila',44,20,{mx:2,my:2,bench:{x:8,y:17},
+RM('vila','Vila de Véspera','vila',44,20,{mx:0.4,my:0.3,bench:{x:8,y:17},
   plat:[[14,14,5],[24,13,5],[33,14,6]],
   npcs:[
     {x:13,y:17,name:'Anciã Lume',lines:[
@@ -317,86 +324,92 @@ RM('vila','Vila de Véspera','vila',44,20,{mx:2,my:2,bench:{x:8,y:17},
       'Fragmentos brilhantes por coisas úteis. É assim que o mundo gira, vigia.']}],
   exits:[EX(42.4,15,'rua',2,17),EX(0.2,15,'forja',36,17,'atalho')],
   gate:{id:'atalho',x:1,y:15,w:1,h:3}});
-RM('rua','Rua das Lanternas','vila',44,20,{mx:3,my:2,
+RM('rua','Rua das Lanternas','vila',44,20,{mx:1.9,my:0.3,
   plat:[[8,14,5],[16,11,5],[25,13,5],[34,14,5]],
   enemies:[['crawler',18,17],['crawler',32,17],['flyer',26,9]],
   pickups:[{id:'ch_alcance',kind:'charm',charm:'alcance',x:18,y:10}],
   exits:[EX(0.2,15,'vila',41,17),EX(42.4,15,'caverna_entrada',2,19)]});
 /* --- CAVERNAS DE SAL --- */
-RM('caverna_entrada','Cavernas de Sal','caverna',40,22,{mx:4,my:2,
+RM('caverna_entrada','Boca da Encruzilhada','caverna',40,22,{mx:3.6,my:1.2,
   plat:[[9,16,5],[18,13,5],[27,16,5]],
   enemies:[['crawler',20,19],['spitter',30,15],['flyer',14,8]],
   npcs:[{x:5,y:19,name:'Placa de pedra',lore:true,lines:[
     '"Quem desce, deixa a luz. Quem volta, traz o sal nos olhos."']}],
   exits:[EX(0.2,17,'rua',41,17),EX(38.4,17,'caverna_baixa',2,21)]});
-RM('caverna_baixa','Galeria dos Espinhos','caverna',46,24,{mx:5,my:2,
+RM('caverna_baixa','Galeria dos Espinhos','caverna',46,24,{mx:5.0,my:1.9,
   plat:[[7,18,4],[14,15,4],[21,18,4],[29,15,4],[36,18,4]],
   spikes:[[11,21,10],[25,21,10]],
   enemies:[['crawler',40,21],['spitter',31,14],['flyer',24,9]],
   pickups:[{id:'ch_essencia',kind:'charm',charm:'essencia',x:23,y:17}],
-  exits:[EX(0.2,19,'caverna_entrada',37,19),EX(44.4,19,'arena_sal',2,17)]});
-RM('arena_sal','Câmara do Guardião','caverna',38,20,{mx:6,my:2,plat:[[8,13,5],[25,13,5]],
+  exits:[EX(0.2,19,'caverna_entrada',37,19),EX(44.4,19,'arena_sal',2,17),
+         EX(22,15,'ermos_fungos',2,17,'up','Descer aos Campos do Esporo')]});
+RM('arena_sal','Câmara do Guardião','caverna',38,20,{mx:6.4,my:1.25,
+  plat:[[8,13,5],[25,13,5]],
   boss:{type:'guardiao',x:28,y:17,name:'Guardião de Sal'},
   pickups:[{id:'ab_dash',kind:'ability',ability:'dash',x:19,y:16,needBoss:'guardiao',
     label:'Manto do Vento',desc:'Aperte C para dar um dash! Atravesse vãos largos.'}],
   exits:[EX(0.2,15,'caverna_baixa',43,21),EX(36.4,15,'tunel_dash',2,17,'boss:guardiao')],
   gate:{id:'boss:guardiao',x:36,y:15,w:1,h:3}});
-RM('tunel_dash','Túnel do Vento','caverna',50,20,{mx:7,my:2,
+RM('tunel_dash','Túnel do Vento','caverna',50,20,{mx:7.8,my:1.95,
   plat:[[6,14,4],[12,15,3],[18,13,4],[24,15,3],[31,13,4],[37,15,3],[42,14,4]],
   spikes:[[11,17,30]],
   enemies:[['flyer',25,7],['spitter',44,13]],
   exits:[EX(0.2,15,'arena_sal',35,17),EX(48.4,15,'jardins_entrada',2,19)]});
 /* --- JARDINS AFOGADOS --- */
-RM('jardins_entrada','Jardins Afogados','jardim',44,22,{mx:8,my:2,
+RM('jardins_entrada','Entrada Verde','jardim',44,22,{mx:9.2,my:2.6,
   plat:[[8,16,5],[17,12,5],[26,15,5],[35,12,4]],
   enemies:[['flyer',15,8],['flyer',30,7],['spitter',28,14],['crawler',36,19]],
   npcs:[{x:6,y:19,name:'Jardineiro Cego',lines:[
     'Sinto cheiro de vigia... e de chuva antiga.',
     'A Rainha chora lá embaixo. O choro dela encheu estes jardins.',
     'Pegue as Garras de Raiz na torre. As paredes viram caminho.']}],
-  exits:[EX(0.2,17,'tunel_dash',47,17),EX(42.4,17,'jardins_fonte',2,17)]});
-RM('jardins_fonte','Fonte Serena','jardim',42,20,{mx:9,my:2,bench:{x:10,y:17},
+  exits:[EX(0.2,17,'tunel_dash',47,17),EX(42.4,17,'jardins_fonte',2,17),
+         EX(30,16,'canion_nevoa',2,17,'up','Entrar na Garganta da Bruma')]});
+RM('jardins_fonte','Fonte Serena','jardim',42,20,{mx:10.6,my:3.25,bench:{x:10,y:17},
   plat:[[16,13,5],[25,10,5],[34,13,4]],
   enemies:[['crawler',30,17]],
   pickups:[{id:'ch_vidro',kind:'charm',charm:'vidro',x:27,y:9}],
   exits:[EX(0.2,15,'jardins_entrada',41,19),EX(40.4,15,'torre_raizes',2,35),
-         EX(20,15,'segredo',2,17,'up')]});
-RM('segredo','Gruta Escondida','jardim',38,20,{mx:9,my:3,
+         EX(20,15,'segredo',2,17,'up'),
+         EX(36,15,'vias_agua',2,17,'up','Descer aos Canais Submersos')]});
+RM('segredo','Gruta Escondida','jardim',38,20,{mx:10.1,my:4.8,
   plat:[[8,14,4],[16,11,4],[24,14,4]],
   spikes:[[13,17,12]],
   enemies:[['brute',30,17]],
   pickups:[{id:'ch_passo',kind:'charm',charm:'passo',x:18,y:10},
            {id:'cache1',kind:'cache',amount:180,x:33,y:16}],
   exits:[EX(0.2,15,'jardins_fonte',19,17)]});
-RM('torre_raizes','Torre das Raízes','jardim',28,38,{mx:10,my:1,doorRY:2,
+RM('torre_raizes','Torre das Raízes','jardim',28,38,{mx:11.9,my:1.65,doorRY:2,
   plat:[[4,32,5],[12,29,1,7],[18,29,1,7],[12,24,7],[5,20,4],[19,20,4],[12,16,7],[5,12,4],[19,12,4],[12,8,7],[20,5,6]],
   enemies:[['brute',16,35],['flyer',14,14]],
   pickups:[{id:'ab_claw',kind:'ability',ability:'claw',x:22,y:34,
     label:'Garras de Raiz',desc:'Encoste na parede e pule para escalar!'}],
-  exits:[EX(0.2,33,'jardins_fonte',39,17),EX(26.4,2,'profundezas',2,19)]});
+  exits:[EX(0.2,33,'jardins_fonte',39,17),EX(26.4,2,'profundezas',2,19),
+         EX(22,2,'pico_cristal',2,17,'up','Subir à Serra Prismática')]});
 /* --- PROFUNDEZAS DE FERRO --- */
-RM('profundezas','Profundezas de Ferro','profundo',44,22,{mx:11,my:1,doorLY:2,
+RM('profundezas','Profundezas de Ferro','profundo',44,22,{mx:13.5,my:2.7,doorLY:2,
   plat:[[2,5,6],[7,7,4],[12,9,5],[21,13,5],[30,16,5]],
   enemies:[['brute',24,19],['spitter',32,15],['crawler',36,19],['flyer',18,7]],
   npcs:[{x:8,y:19,name:'Ferreiro Oco',lines:[
     'O ferro aqui embaixo lembra de tudo. Eu prefiro esquecer.',
     'A alavanca na forja abre o atalho pra vila. Puxe, se tiver coragem.']}],
   exits:[EX(0.2,2,'torre_raizes',24,4),EX(42.4,17,'forja',2,17)]});
-RM('forja','Forja Apagada','profundo',42,20,{mx:12,my:2,bench:{x:8,y:17},
+RM('forja','Forja Apagada','profundo',42,20,{mx:13.7,my:3.95,bench:{x:8,y:17},
   plat:[[15,13,5],[24,10,5]],
   enemies:[['crawler',20,17],['spitter',26,9]],
   lever:{id:'atalho',x:33,y:17},
   pickups:[{id:'ch_foco',kind:'charm',charm:'foco',x:26,y:9}],
   exits:[EX(0.2,15,'profundezas',41,19),EX(40.4,15,'arena_rainha',2,19),
-         EX(36,17.2,'vila',2,17,'atalho')],
+         EX(36,17.2,'vila',2,17,'atalho'),EX(18,15,'cidade_chuva',2,17,'up','Ir ao Porto da Chuva')],
   gate:{id:'atalho2',x:35,y:15,w:1,h:3}});
-RM('arena_rainha','Trono Afogado','profundo',40,22,{mx:13,my:2,plat:[[7,15,5],[28,15,5],[16,11,8]],
+RM('arena_rainha','Trono Afogado','profundo',40,22,{mx:12.65,my:5.38,
+  plat:[[7,15,5],[28,15,5],[16,11,8]],
   boss:{type:'rainha',x:30,y:19,name:'Rainha Afogada'},
   pickups:[{id:'ab_wings',kind:'ability',ability:'wings',x:20,y:18,needBoss:'rainha',
     label:'Asas de Cinza',desc:'Pule de novo no ar: pulo duplo!'}],
   exits:[EX(0.2,17,'forja',39,17),EX(38.4,17,'coracao',2,33,'boss:rainha')],
   gate:{id:'boss:rainha',x:38,y:17,w:1,h:3}});
-RM('coracao','Coração de Cinzas','coracao',30,36,{mx:14,my:1,doorLY:31,
+RM('coracao','Coração de Cinzas','coracao',30,36,{mx:11.15,my:5.5,doorLY:31,
   plat:[[5,29,5],[13,25,5],[5,21,5],[13,17,5],[5,13,5],[13,9,5],[9,5,12]],
   enemies:[['flyer',15,20],['flyer',10,11]],
   pickups:[{id:'ch_garra',kind:'charm',charm:'garra',x:15,y:8}],
@@ -404,7 +417,46 @@ RM('coracao','Coração de Cinzas','coracao',30,36,{mx:14,my:1,doorLY:31,
     'O Coração de Cinzas bate uma última vez... e depois, silêncio bom.',
     'O reino pode descansar. E você também, pequeno vigia.']}],
   exits:[EX(0.2,31,'arena_rainha',37,19)]});
-const AREA_NAMES={vila:'Vila de Véspera',caverna:'Cavernas de Sal',jardim:'Jardins Afogados',
+/* --- RAMOS NOVOS: biomas do mapa do mundo (salas opcionais) --- */
+RM('ermos_fungos','Campos do Esporo','fungos',42,20,{mx:5.0,my:3.7,
+  plat:[[8,14,5],[17,11,5],[26,14,5],[34,11,4]],
+  enemies:[['crawler',16,17],['spitter',28,13],['flyer',24,7]],
+  npcs:[{x:5,y:17,name:'Placa de pedra',lore:true,lines:[
+    '"Os cogumelos guardam o calor que a forja perdeu."']}],
+  pickups:[{id:'cache_fungos',kind:'cache',amount:160,x:35,y:10}],
+  exits:[EX(0.2,15,'caverna_baixa',22,17)]});
+RM('canion_nevoa','Garganta da Bruma','nevoa',42,20,{mx:7.35,my:4.6,
+  plat:[[8,14,5],[16,11,4],[24,14,5],[33,11,5]],
+  enemies:[['flyer',18,7],['flyer',30,8],['crawler',26,17]],
+  npcs:[{x:5,y:17,name:'Placa de pedra',lore:true,lines:[
+    '"A névoa rosa sobe em bolhas. Não tente pegá-las."']}],
+  pickups:[{id:'cache_nevoa',kind:'cache',amount:180,x:35,y:10}],
+  exits:[EX(0.2,15,'jardins_entrada',29,19)]});
+RM('vias_agua','Canais Submersos','agua',42,20,{mx:12.0,my:4.55,
+  plat:[[8,14,5],[17,11,5],[26,14,5],[34,11,4]],
+  enemies:[['crawler',18,17],['spitter',28,13],['flyer',32,7]],
+  npcs:[{x:5,y:17,name:'Placa de pedra',lore:true,lines:[
+    '"Os canais levam a água da fonte até o Porto da Chuva."']}],
+  pickups:[{id:'cache_agua',kind:'cache',amount:200,x:35,y:10}],
+  exits:[EX(0.2,15,'jardins_fonte',35,17)]});
+RM('cidade_chuva','Porto da Chuva','chuva',44,20,{mx:8.85,my:4.05,bench:{x:10,y:17},
+  plat:[[16,13,5],[25,10,5],[34,13,5]],
+  enemies:[['crawler',24,17],['flyer',30,7],['spitter',36,12]],
+  npcs:[{x:14,y:17,name:'Guarda-Chuva Velho',lines:[
+    'Chove aqui desde que a Rainha começou a chorar, vigia.',
+    'Sente no banco, seque o manto. A cidade não vai a lugar nenhum.']}],
+  pickups:[{id:'cache_chuva',kind:'cache',amount:220,x:36,y:12}],
+  exits:[EX(0.2,15,'forja',17,17)]});
+RM('pico_cristal','Serra Prismática','cristal',42,20,{mx:13.6,my:0.45,
+  plat:[[8,14,5],[16,11,5],[25,14,5],[33,10,5]],
+  enemies:[['flyer',20,7],['brute',30,17],['spitter',27,13]],
+  npcs:[{x:5,y:17,name:'Placa de pedra',lore:true,lines:[
+    '"Os cristais cantam quando o Coração bate. Ouça."']}],
+  pickups:[{id:'cache_cristal',kind:'cache',amount:300,x:35,y:9}],
+  exits:[EX(0.2,15,'torre_raizes',21,4)]});
+const AREA_NAMES={vila:'Vila de Véspera',caverna:'Encruzilhada do Sal',
+  jardim:'Trilha Musgosa',nevoa:'Garganta da Bruma',fungos:'Campos do Esporo',
+  chuva:'Porto da Chuva',agua:'Canais Submersos',cristal:'Serra Prismática',
   profundo:'Profundezas de Ferro',coracao:'Coração de Cinzas'};
 
 /* ---------------- estado do jogo ---------------- */
@@ -414,7 +466,7 @@ let enemies=[],projectiles=[],particles=[],floaters=[],bossEnt=null;
 let dialog=null,areaTitle={text:'',t:0},toast={text:'',t:0},menuSel=0,shopSel=0,benchSel=0;
 let clickRects=[];
 const P={x:0,y:0,w:22,h:34,vx:0,vy:0,face:1,onGround:false,coyote:0,jbuf:0,jumps:0,
-  masks:5,soul:0,ifr:0,atkCd:0,atkT:0,atkDir:'side',dashT:0,dashCd:0,healT:0,hurtT:0,dead:false,
+  masks:5,essencia:0,ifr:0,atkCd:0,atkT:0,atkDir:'side',dashT:0,dashCd:0,healT:0,hurtT:0,dead:false,
   anim:0,wallDir:0,lastSafe:{x:0,y:0},slashHit:new Set()};
 function maxMasks(){return S.maxMasks+(hasCharm('vidro')?2:0)}
 function showToast(t){toast={text:t,t:3.2}}
@@ -519,15 +571,15 @@ function die(){
   setTimeout(()=>{if(P.dead)state='dead';},900);
 }
 function respawn(){
-  P.dead=false;P.masks=maxMasks();P.soul=0;P.ifr=1;
+  P.dead=false;P.masks=maxMasks();P.essencia=0;P.ifr=1;
   loadRoom(S.bench.room,S.bench.x,S.bench.y);
   state='play';showToast(S.shade&&S.shade.fragments>0?
     'Sua sombra guarda '+S.shade.fragments+' fragmentos. Recupere-a!':'Você acorda no banco.');
 }
-function gainSoul(n){P.soul=clamp(P.soul+n*(hasCharm('essencia')?1.5:1),0,99)}
+function ganharEssencia(n){P.essencia=clamp(P.essencia+n*(hasCharm('essencia')?1.5:1),0,99)}
 function damageEnemy(e,dmg,dir,pogo){
   if(e.dead)return;
-  e.hp-=dmg;e.flash=0.12;gainSoul(11);SFX.hit();hitstop=Math.max(hitstop,0.03);
+  e.hp-=dmg;e.flash=0.12;ganharEssencia(11);SFX.hit();hitstop=Math.max(hitstop,0.03);
   burst(e.x+e.w/2,e.y+e.h/2,8,'#ffe9a8',170,0.45,3);
   if(e.type==='crawler'||e.type==='flyer')e.vx=dir*220;
   if(pogo){P.vy=-620;P.jumps=S.abilities.wings?1:0;}
@@ -576,7 +628,7 @@ function applySlashHits(){
     if(overlap(b,e)){
       P.slashHit.add(e);
       if(NET.role!=='guest')damageEnemy(e,dmg,P.face,P.atkDir==='down');
-      else{gainSoul(11);if(P.atkDir==='down')P.vy=-620;}
+      else{ganharEssencia(11);if(P.atkDir==='down')P.vy=-620;}
     }
   }
   // sombra
@@ -603,12 +655,12 @@ function updatePlayer(dt){
   P.wallDir=wall;
   // cura (foco): segurar F parado no chão
   const healNeed=hasCharm('foco')?0.45:0.9;
-  if(ACT.heal&&P.onGround&&P.soul>=33&&P.masks<maxMasks()&&move===0){
+  if(ACT.heal&&P.onGround&&P.essencia>=33&&P.masks<maxMasks()&&move===0){
     P.healT+=dt;P.vx=0;
     if(Math.random()<0.5)particles.push({x:P.x+Math.random()*P.w,y:P.y+P.h,
       vx:0,vy:-70-Math.random()*60,t:0,life:0.7,color:'#bfe8ff',size:3});
     if(P.healT>=healNeed){
-      P.healT=0;P.soul-=33;P.masks=Math.min(maxMasks(),P.masks+1);
+      P.healT=0;P.essencia-=33;P.masks=Math.min(maxMasks(),P.masks+1);
       SFX.heal();burst(P.x+P.w/2,P.y+P.h/2,18,'#bfe8ff',130,0.7,3);
       floater(P.x+P.w/2,P.y-14,'+1 ♥','#bfe8ff');
     }
@@ -656,8 +708,8 @@ function updatePlayer(dt){
   }
   if(!ACT.jump&&P.vy<-300)P.vy=-300; // altura variável
   if(pressed.attack)doAttack();
-  if(pressed.spell&&P.soul>=33){
-    P.soul-=33;SFX.spell();shake=Math.max(shake,3);
+  if(pressed.spell&&P.essencia>=33){
+    P.essencia-=33;SFX.spell();shake=Math.max(shake,3);
     projectiles.push({x:P.x+P.w/2+P.face*18,y:P.y+12,vx:P.face*560,vy:0,
       w:26,h:18,friendly:true,t:0,dmg:2,color:'#bfe8ff'});
     P.vx-=P.face*120;
@@ -711,7 +763,7 @@ function nearInteract(){
     if(Math.abs(cx-(n.x*T+16))<56&&Math.abs(P.y-n.y*T)<80)
       return{kind:'npc',npc:n,label:'Falar com '+n.name};
   for(const ex of room.exits)if(ex.req==='up'&&overlap(P,{x:ex.x*T,y:ex.y*T,w:ex.w*T,h:ex.h*T}))
-    return{kind:'door',label:'Entrar na gruta escondida'};
+    return{kind:'door',label:ex.label||'Entrar na gruta escondida'};
   return null;
 }
 function checkInteract(){
@@ -952,7 +1004,7 @@ function drawBackground(){
   // fonte de luz distante: lua (vila/jardim) ou brilho do fundo
   const mx=VW*0.79-cam.x*0.03,my=92-cam.y*0.02;
   glow(mx,my,190,th.glow,area==='profundo'?0.22:0.34);
-  if(area==='vila'||area==='jardim'){
+  if(area==='vila'||area==='jardim'||area==='chuva'){
     const mg=ctx.createRadialGradient(mx-9,my-9,4,mx,my,30);
     mg.addColorStop(0,'#ffffff');mg.addColorStop(1,'#c9d8ea');
     ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,29,0,7);ctx.fill();
@@ -966,6 +1018,77 @@ function drawBackground(){
   // ---- camada média (arquitetura detalhada) ----
   drawFarLayer(th,area,0.38,th.mid,486,0);
   fogBand(th,0.5,452,0.08);
+  drawBiomeWeather(th,area);
+}
+function drawBiomeWeather(th,area){ // clima animado de cada bioma
+  if(area==='chuva'){ // chuva caindo sobre as torres
+    ctx.strokeStyle='rgba(170,220,250,0.5)';ctx.lineWidth=1.6;ctx.lineCap='round';
+    ctx.beginPath();
+    for(let i=0;i<70;i++){
+      const rx=((i*137+time*620)%(VW+120))-60,ry=((i*89+time*980)%(VH+60))-30;
+      ctx.moveTo(rx,ry);ctx.lineTo(rx-7,ry+22);
+    }
+    ctx.stroke();
+    ctx.strokeStyle='rgba(170,220,250,0.28)';
+    ctx.beginPath();
+    for(let i=0;i<26;i++){
+      const rx=((i*211+time*430)%(VW+80))-40,ry=VH-14-((i*37)%26);
+      ctx.ellipse(rx,ry,7+((time*22+i*3)%7),2.2,0,0,7);
+    }
+    ctx.stroke();
+  }else if(area==='nevoa'){ // névoa em camadas + bolhas rosas subindo
+    for(let i=0;i<5;i++){
+      const fx=((time*(7+i*3)+i*280-cam.x*(0.14+i*0.07))%(VW+460))-230;
+      ctx.fillStyle='rgba(232,190,232,'+(0.07+i*0.02)+')';
+      ctx.beginPath();ctx.ellipse(fx,150+i*82,270,34+i*7,0,0,7);ctx.fill();
+    }
+    for(let i=0;i<18;i++){
+      const bx=((i*173+Math.sin(time*0.7+i)*26-cam.x*0.3)%(VW+80)+VW+80)%(VW+80)-40;
+      const by=VH-((time*(16+(i%5)*5)+i*67)%(VH+70))+35;
+      const br=5+(i%4)*3.4;
+      ctx.fillStyle='rgba(255,184,224,0.16)';
+      ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill();
+      ctx.strokeStyle='rgba(255,205,238,0.55)';ctx.lineWidth=1.4;ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.beginPath();ctx.arc(bx-br*0.35,by-br*0.35,br*0.2,0,7);ctx.fill();
+    }
+  }else if(area==='agua'){ // canais: faixa de água + brilho ondulando
+    const wg=ctx.createLinearGradient(0,VH-58,0,VH);
+    wg.addColorStop(0,'rgba(46,160,140,0.30)');wg.addColorStop(1,'rgba(16,70,66,0.55)');
+    ctx.fillStyle=wg;ctx.fillRect(0,VH-58,VW,58);
+    ctx.strokeStyle='rgba(150,245,215,0.65)';ctx.lineWidth=2.4;ctx.lineCap='round';
+    for(let i=0;i<22;i++){ // reflexo tremulando no canal
+      const rx=((i*173+Math.sin(time*2.6+i)*16-cam.x*0.4)%(VW+60)+VW+60)%(VW+60)-30;
+      const ry=VH-52+((i*29)%40);
+      ctx.strokeStyle='rgba(190,255,238,'+(0.25+0.4*Math.abs(Math.sin(time*3+i)))+')';
+      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx+16+(i%3)*7,ry);ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(150,245,215,0.65)';
+    for(let r2=0;r2<3;r2++){
+      ctx.beginPath();
+      for(let x=0;x<=VW;x+=48){
+        const yy=VH-48+r2*15+Math.sin(time*2.2+x*0.02+r2*1.7)*3.4;
+        if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+      }
+      ctx.stroke();
+    }
+  }else if(area==='jardim'){ // folhas caindo no caminho verde
+    ctx.fillStyle='rgba(143,216,154,0.55)';
+    for(let i=0;i<16;i++){
+      const lx=((i*149+Math.sin(time*0.9+i*1.3)*34-cam.x*0.25)%(VW+60)+VW+60)%(VW+60)-30;
+      const ly=((time*(22+(i%4)*7)+i*83)%(VH+50))-25;
+      ctx.beginPath();ctx.ellipse(lx,ly,6,3.2,time*1.4+i,0,7);ctx.fill();
+    }
+  }else if(area==='fungos'){ // esporos dourados flutuando
+    for(let i=0;i<22;i++){
+      const sx=((i*167+Math.sin(time*0.6+i)*20-cam.x*0.2)%(VW+60)+VW+60)%(VW+60)-30;
+      const sy=VH-((time*(11+(i%4)*4)+i*53)%(VH+40))+20;
+      ctx.globalAlpha=0.35+0.4*Math.abs(Math.sin(time*1.8+i));
+      ctx.fillStyle='#ffcf8a';
+      ctx.beginPath();ctx.arc(sx,sy,2.1,0,7);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
 }
 function fogBand(th,par,y,a){
   ctx.fillStyle='rgba('+th.fog+','+a+')';
@@ -983,7 +1106,7 @@ function drawFarLayer(th,area,par,color,base,far){
     const bx=off+i*260+R()*40,bw=120+R()*90,bh=(far?210:170)+R()*170;
     const by=base-bh+yOff;
     ctx.fillStyle=color;
-    if(area==='caverna'||area==='profundo'){
+    if(area==='caverna'||area==='profundo'||area==='cristal'||area==='coracao'||area==='nevoa'||area==='agua'){
       // colunas de pedra e estalactites
       ctx.fillStyle=shade(color,far?6:-8);
       ctx.beginPath();
@@ -1001,8 +1124,52 @@ function drawFarLayer(th,area,par,color,base,far){
         ctx.moveTo(sx,-6);ctx.lineTo(sx+11,-6);ctx.lineTo(sx+5,sl);ctx.closePath();
       }
       ctx.fill();
-      // cristais / brasas na rocha
-      for(let c=0;c<(far?2:4);c++){
+      if(area==='nevoa'&&!far){ // bolhas grandes da garganta
+        for(let c=0;c<4;c++){
+          const cx=bx+20+R()*(bw-40),cy=by+60+R()*(bh-90),cr=13+R()*20;
+          ctx.fillStyle='rgba(255,184,224,0.13)';
+          ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.fill();
+          ctx.strokeStyle='rgba(255,205,238,0.5)';ctx.lineWidth=2;ctx.stroke();
+          ctx.fillStyle='rgba(255,255,255,0.7)';
+          ctx.beginPath();ctx.arc(cx-cr*0.35,cy-cr*0.35,cr*0.16,0,7);ctx.fill();
+        }
+      }
+      if(area==='agua'&&!far){ // quedas d'água dos canais
+        for(let c=0;c<3;c++){
+          const fx=bx+24+R()*(bw-48),fw=13+R()*15;
+          const fg=ctx.createLinearGradient(0,by,0,base+70);
+          fg.addColorStop(0,'rgba(150,240,215,0.34)');fg.addColorStop(1,'rgba(80,200,180,0.10)');
+          ctx.fillStyle=fg;ctx.fillRect(fx,by+16,fw,base+54-by);
+          ctx.strokeStyle='rgba(200,255,240,0.55)';ctx.lineWidth=1.8;
+          ctx.beginPath();
+          for(let l=0;l<3;l++){
+            const lx=fx+3+l*(fw/3);
+            ctx.moveTo(lx,by+22+((time*130+l*47)%36));
+            ctx.lineTo(lx,by+64+((time*130+l*47)%36));
+          }
+          ctx.stroke();
+        }
+      }
+      if(area==='caverna'&&!far){ // arcos de túnel da encruzilhada
+        ctx.strokeStyle='rgba(6,16,20,0.85)';ctx.lineWidth=13;
+        ctx.beginPath();ctx.arc(bx+bw/2,base+40,bw*0.34,Math.PI,0);ctx.stroke();
+        ctx.strokeStyle='rgba('+th.glow+',0.35)';ctx.lineWidth=2.6;
+        ctx.beginPath();ctx.arc(bx+bw/2,base+40,bw*0.34+8,Math.PI,0);ctx.stroke();
+      }
+      if((area==='cristal'||area==='coracao')&&!far){ // cristais grandes brilhantes
+        for(let c=0;c<3;c++){
+          const cx=bx+24+R()*(bw-48),ch2=64+R()*86,cw2=15+R()*13;
+          glow(cx,base-ch2*0.55,cw2*4.4,th.glow,0.32);
+          ctx.fillStyle=th.accent;ctx.globalAlpha=0.82;
+          ctx.beginPath();ctx.moveTo(cx,base-ch2);ctx.lineTo(cx+cw2,base+30);
+          ctx.lineTo(cx-cw2,base+30);ctx.closePath();ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.strokeStyle='rgba(255,255,255,0.65)';ctx.lineWidth=1.8;
+          ctx.beginPath();ctx.moveTo(cx,base-ch2);ctx.lineTo(cx+cw2*0.3,base+30);ctx.stroke();
+        }
+      }
+      // cristais / brasas na rocha (não na bruma nem nos canais)
+      for(let c=0;c<((area==='nevoa'||area==='agua')?0:(far?2:4));c++){
         const cx=bx+16+R()*(bw-32),cy=by+50+R()*(bh-70),cs=11+R()*19;
         if(!far)glow(cx,cy,cs*3.2,th.glow,0.30);
         ctx.fillStyle=far?shade(color,26):th.accent;
@@ -1010,6 +1177,29 @@ function drawFarLayer(th,area,par,color,base,far){
         ctx.beginPath();ctx.moveTo(cx,cy-cs);ctx.lineTo(cx+cs*0.45,cy+cs*0.5);
         ctx.lineTo(cx,cy+cs*0.25);ctx.lineTo(cx-cs*0.45,cy+cs*0.5);ctx.closePath();ctx.fill();
         ctx.globalAlpha=1;ctx.fillStyle=color;
+      }
+    }else if(area==='fungos'){
+      // cogumelos gigantes dourados
+      for(let mI=0;mI<3;mI++){
+        const mx2=bx+22+mI*(bw/2.6)+R()*18,mh=(far?150:120)+R()*150,mw=34+R()*30;
+        ctx.fillStyle=shade(color,-14);
+        ctx.beginPath();
+        ctx.moveTo(mx2-mw*0.24,base+70);
+        ctx.quadraticCurveTo(mx2-mw*0.3,base+70-mh*0.6,mx2-mw*0.16,base+70-mh);
+        ctx.lineTo(mx2+mw*0.16,base+70-mh);
+        ctx.quadraticCurveTo(mx2+mw*0.3,base+70-mh*0.6,mx2+mw*0.24,base+70);
+        ctx.closePath();ctx.fill();
+        const capG=ctx.createRadialGradient(mx2,base+66-mh,4,mx2,base+70-mh,mw);
+        capG.addColorStop(0,shade(th.accent,26));capG.addColorStop(1,shade(color,18));
+        ctx.fillStyle=capG;
+        ctx.beginPath();ctx.ellipse(mx2,base+70-mh,mw,mw*0.52,0,Math.PI,0);ctx.fill();
+        ctx.strokeStyle='rgba(40,24,8,0.55)';ctx.lineWidth=2;ctx.stroke();
+        if(!far){
+          glow(mx2,base+58-mh,mw*1.5,th.glow,0.30);
+          ctx.fillStyle='rgba(255,240,210,0.85)';
+          for(let d=0;d<4;d++){ctx.beginPath();
+            ctx.arc(mx2+(R()-0.5)*mw*1.3,base+62-mh-R()*mw*0.3,2.6+R()*2.4,0,7);ctx.fill();}
+        }
       }
     }else if(area==='jardim'){
       // árvores gigantes e folhas
@@ -1153,6 +1343,11 @@ function drawSolids(){
       tg.addColorStop(0,shade(th.top,36));tg.addColorStop(1,th.top);
       ctx.fillStyle=tg;ctx.fillRect(x-1,y-2,w+2,9);
       ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(x-1,y-2,w+2,2.4);
+      if(room.area==='nevoa'||room.area==='fungos'||room.area==='chuva'||
+         room.area==='agua'||room.area==='cristal'){
+        ctx.fillStyle=th.accent;ctx.globalAlpha=0.55;
+        ctx.fillRect(x-1,y+5.4,w+2,2.6);ctx.globalAlpha=1;
+      }
       ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(x,y+7,w,4);
       // pedrinhas e vegetação no topo
       for(let i=0;i<s.w*3;i++){
@@ -1344,9 +1539,10 @@ function drawPickup(pk){
 }
 
 /* ---- protagonista: skin detalhada (arte original) ---- */
-let FABRIC_PAT=null;
+let FABRIC_PAT=null,FABRIC_TRIED=false;
 function fabricPattern(){ // trama+grão pré-renderizados 1x (performance em celular fraco)
-  if(FABRIC_PAT)return FABRIC_PAT;
+  if(FABRIC_PAT||FABRIC_TRIED)return FABRIC_PAT;
+  FABRIC_TRIED=true;
   try{
     const c=document.createElement('canvas');
     if(!c||typeof c.toDataURL!=='function')return null; // canvas real (navegador); stub de teste usa o caminho direto
@@ -1397,7 +1593,11 @@ function playerPose(){
   if(Math.abs(P.vx)>24)return{st:'run'};
   return{st:'idle'};
 }
-function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
+function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose,skinId){
+  // skin é só pintura: cores/acessórios da definição; 'sombra' e id ausente
+  // mantêm as cores passadas (sombra escura / remoto de cliente antigo)
+  const SK=(skinId&&skinId!=='sombra'&&typeof skinDef==='function')?skinDef(skinId):null;
+  if(SK){cloak=SK.cloak;scarf=SK.scarf;}
   const st=(pose&&pose.st)||'idle';
   const A=alpha==null?1:alpha;
   const ph=anim*2.1; // fase do ciclo de corrida
@@ -1422,7 +1622,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   if(st==='dash'){
     for(let gI=1;gI<=3;gI++){
       ctx.save();ctx.translate(-gI*17,-2+gI);ctx.rotate(0.42);
-      ctx.globalAlpha=A*(0.30-gI*0.08);ctx.fillStyle='#bfe6ff';
+      ctx.globalAlpha=A*(0.34-gI*0.09);ctx.fillStyle=shade(cloak,46);
       ctx.beginPath();ctx.moveTo(-13,0);ctx.quadraticCurveTo(-17,-34,-4,-46);
       ctx.quadraticCurveTo(9,-50,13,-38);ctx.quadraticCurveTo(16,-16,11,0);
       ctx.quadraticCurveTo(0,-6,-13,0);ctx.fill();ctx.restore();
@@ -1433,8 +1633,10 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   const flow=st==='dash'?26:st==='run'?15:st==='fall'?-15:st==='jump'?9:3; // vento no tecido
   const wave=Math.sin(time*6.4)*2.6, wave2=Math.sin(time*6.4+1.7)*3.4;
   /* lenço: duas pontas de tecido atrás, com listras e franja */
-  for(const[off,wd,ph2]of[[0,6.1,0],[5.4,4.4,1.5]]){
-    const tx=-12-flow-off*1.6, ty=-37+off+(st==='dash'||st==='run'?wave*0.6:9+wave+ph2*2)+(st==='fall'?-13:0);
+  const scarfK=SK&&SK.scarfBig?1.65:1;
+  for(const[off,wd0,ph2]of[[0,6.1,0],[5.4,4.4,1.5]]){
+    const wd=wd0*scarfK;
+    const tx=-12*scarfK-flow-off*1.6, ty=-37+off+(st==='dash'||st==='run'?wave*0.6:9+wave+ph2*2)+(st==='fall'?-13:0);
     const mx=-10-flow*0.45, my=-44+off+wave2*0.5+(st==='dash'||st==='run'?0:2.6);
     ctx.beginPath();
     ctx.moveTo(-3,-46+off);
@@ -1456,6 +1658,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
     for(let f=0;f<3;f++){ctx.beginPath();ctx.moveTo(tx+0.6,ty+1.4+f*2.4);
       ctx.lineTo(tx-1.9,ty+3.4+f*1.9);ctx.stroke();}
   }
+  drawSkinBack(SK,st,flow,Math.sin(time*7.3)*2.2+(st==='fall'?-6.5:st==='jump'?3.5:0));
   /* painel traseiro do manto (mais escuro, esvoaçando) */
   const hemWave=Math.sin(time*7.3)*2.2+(st==='fall'?-6.5:st==='jump'?3.5:0);
   const backPath=()=>{
@@ -1521,13 +1724,16 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   }
   /* braço esquerdo: manga + mão (não confundir com o lenço) */
   const laSwing=st==='run'?Math.sin(ph+Math.PI)*5:st==='fall'?-4:st==='heal'?3:0;
+  const laHand=st==='dash'?{x:-5.6,y:-33.5}:{x:-11.4+laSwing,y:-26.4}; // dash: braço dobrado
+  const laElbow=st==='dash'?{x:-12.6,y:-37.5}:{x:-12.4,y:-35};
   ctx.strokeStyle=shade(cloak,-30);ctx.lineCap='round';ctx.lineWidth=6.8;
   ctx.beginPath();ctx.moveTo(-7.6,-41);
-  ctx.quadraticCurveTo(-12.4,-35,-11.6+laSwing,-27.5);ctx.stroke();
+  ctx.quadraticCurveTo(laElbow.x,laElbow.y,laHand.x,laHand.y-1.1);ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,0.16)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(-8.8,-42);ctx.quadraticCurveTo(-13,-36,-12.4+laSwing,-29);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8.8,-42);
+  ctx.quadraticCurveTo(laElbow.x-0.6,laElbow.y-1,laHand.x-0.8,laHand.y-2.6);ctx.stroke();
   ctx.fillStyle='#e9e0ca';
-  ctx.beginPath();ctx.ellipse(-11.4+laSwing,-26.4,3.1,2.9,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(laHand.x,laHand.y,3.1,2.9,0,0,7);ctx.fill();
   ctx.strokeStyle='rgba(70,60,44,0.55)';ctx.lineWidth=1;ctx.stroke();
   /* torso: túnica com textura, faixa diagonal, cinto e bolsa */
   const torsoPath=()=>{
@@ -1616,8 +1822,9 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   brooch.addColorStop(0,'#fff6d8');brooch.addColorStop(0.55,'#e8c87a');brooch.addColorStop(1,'#8a6a3a');
   ctx.fillStyle=brooch;ctx.beginPath();ctx.arc(5.4,-43.8,3.9,0,7);ctx.fill();
   ctx.strokeStyle='rgba(60,42,16,0.8)';ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle='#7ad8e8';ctx.beginPath();ctx.arc(5.4,-43.8,1.7,0,7);ctx.fill();
+  ctx.fillStyle=SK?SK.gem:'#7ad8e8';ctx.beginPath();ctx.arc(5.4,-43.8,1.7,0,7);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,0.9)';ctx.beginPath();ctx.arc(4.8,-44.5,0.6,0,7);ctx.fill();
+  drawSkinFront(SK,st,flow,hemWave,laSwing,'pre'); // acessório sob a lâmina
   /* braço + lâmina detalhada */
   let hx,hy,ang; // mão e ângulo da lâmina
   const atkP=atkT>0?1-atkT/0.16:0;
@@ -1667,7 +1874,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;
   for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-7.6+i*2.2,-2);ctx.lineTo(-6.2+i*2.2,2);ctx.stroke();}
   ctx.fillStyle='#c9a86a';ctx.beginPath();ctx.arc(-9.6,0,2.9,0,7);ctx.fill(); // pomo
-  ctx.fillStyle='#7ad8e8';ctx.beginPath();ctx.arc(-9.6,0,1.3,0,7);ctx.fill();
+  ctx.fillStyle=SK?SK.gem:'#7ad8e8';ctx.beginPath();ctx.arc(-9.6,0,1.3,0,7);ctx.fill();
   const guardG=ctx.createLinearGradient(0,-8,0,8);
   guardG.addColorStop(0,'#e8c87a');guardG.addColorStop(0.5,'#a87f42');guardG.addColorStop(1,'#6d5226');
   ctx.fillStyle=guardG;
@@ -1699,20 +1906,89 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   /* máscara de osso com chifres curvados, sombra, rachaduras e olhos profundos */
   const headTilt=st==='heal'?0.34:st==='hurt'?-0.26:st==='dash'?-0.34:st==='fall'?0.2:st==='jump'?-0.1:0.03;
   ctx.save();ctx.translate(2.6,-52+bob*0.24);ctx.rotate(headTilt);
-  // chifres (atrás da máscara)
+  // chifres (atrás da máscara), formato por skin
+  const hornType=SK?SK.horn:'curvo';
   for(const hs of[-1,1]){
     const hornG=ctx.createLinearGradient(0,-16,hs*16,4);
-    hornG.addColorStop(0,'#f7f1de');hornG.addColorStop(0.6,'#ddd0b2');hornG.addColorStop(1,'#a8977a');
-    ctx.fillStyle=hornG;
-    ctx.beginPath();
-    ctx.moveTo(hs*4.2,-11.5);
-    ctx.quadraticCurveTo(hs*13.5,-20.5,hs*19,-19);
-    ctx.quadraticCurveTo(hs*14.6,-14.6,hs*11.4,-8.2);
-    ctx.quadraticCurveTo(hs*7.4,-7.6,hs*4.2,-11.5);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(74,64,46,0.65)';ctx.lineWidth=1.3;ctx.stroke();
-    ctx.strokeStyle='rgba(120,104,76,0.55)';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(hs*7.6,-13.4);ctx.quadraticCurveTo(hs*12.4,-16.4,hs*16.4,-16.8);
-    ctx.moveTo(hs*6.2,-10.4);ctx.quadraticCurveTo(hs*10.2,-12.6,hs*13.4,-12.8);ctx.stroke();
+    if(hornType==='galho'){hornG.addColorStop(0,'#8a6a44');hornG.addColorStop(1,'#4a3220');}
+    else{hornG.addColorStop(0,'#f7f1de');hornG.addColorStop(0.6,'#ddd0b2');hornG.addColorStop(1,'#a8977a');}
+    ctx.fillStyle=hornG;ctx.strokeStyle='rgba(74,64,46,0.65)';ctx.lineWidth=1.3;ctx.lineCap='round';
+    const hornFill=()=>{ctx.fill();ctx.stroke();};
+    if(hornType==='lua'){ // crescente subindo e curvando pra dentro
+      ctx.beginPath();
+      ctx.moveTo(hs*4,-10);
+      ctx.quadraticCurveTo(hs*14.5,-12,hs*16,-26);
+      ctx.quadraticCurveTo(hs*10.5,-16.5,hs*9,-8);
+      ctx.quadraticCurveTo(hs*6,-7,hs*4,-10);ctx.closePath();hornFill();
+    }else if(hornType==='alto'){ // alto e quase reto
+      ctx.beginPath();
+      ctx.moveTo(hs*3.4,-12);
+      ctx.quadraticCurveTo(hs*7.6,-24,hs*6.8,-35);
+      ctx.quadraticCurveTo(hs*11,-24,hs*10.2,-11);
+      ctx.quadraticCurveTo(hs*6.4,-8.6,hs*3.4,-12);ctx.closePath();hornFill();
+      ctx.strokeStyle='rgba(120,104,76,0.55)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.moveTo(hs*5.4,-18);ctx.quadraticCurveTo(hs*8,-18.6,hs*10,-17.6);
+      ctx.moveTo(hs*6,-25);ctx.quadraticCurveTo(hs*8.2,-25.4,hs*9.6,-24.6);ctx.stroke();
+    }else if(hornType==='coroa'){ // duas pontas, como coroa
+      ctx.beginPath();
+      ctx.moveTo(hs*3.6,-11.6);
+      ctx.quadraticCurveTo(hs*6.4,-20,hs*8.6,-27);
+      ctx.quadraticCurveTo(hs*10.4,-19,hs*10,-10.6);
+      ctx.quadraticCurveTo(hs*6.2,-8.8,hs*3.6,-11.6);ctx.closePath();hornFill();
+      ctx.beginPath();
+      ctx.moveTo(hs*9.4,-10.4);
+      ctx.quadraticCurveTo(hs*13,-15,hs*15.6,-20.6);
+      ctx.quadraticCurveTo(hs*12.4,-12.4,hs*12,-7.6);
+      ctx.quadraticCurveTo(hs*10,-7.8,hs*9.4,-10.4);ctx.closePath();hornFill();
+    }else if(hornType==='grande'){ // curvo bem maior e grosso
+      ctx.beginPath();
+      ctx.moveTo(hs*3.6,-12.4);
+      ctx.quadraticCurveTo(hs*15,-24,hs*24.5,-23);
+      ctx.quadraticCurveTo(hs*17,-16.4,hs*12.6,-7.6);
+      ctx.quadraticCurveTo(hs*7,-7,hs*3.6,-12.4);ctx.closePath();hornFill();
+      ctx.strokeStyle='rgba(120,104,76,0.55)';ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(hs*8,-15.6);ctx.quadraticCurveTo(hs*14.6,-19.4,hs*20,-19.6);
+      ctx.moveTo(hs*6.4,-11.6);ctx.quadraticCurveTo(hs*11.6,-14.4,hs*15.6,-14.6);ctx.stroke();
+    }else if(hornType==='quebrado'){ // toco quebrado com ponta serrilhada
+      ctx.beginPath();
+      ctx.moveTo(hs*4,-11.4);
+      ctx.quadraticCurveTo(hs*9.6,-17.4,hs*13.6,-16.8);
+      ctx.lineTo(hs*11,-13.2);ctx.lineTo(hs*13.4,-11.4);ctx.lineTo(hs*9.4,-8);
+      ctx.quadraticCurveTo(hs*6,-8,hs*4,-11.4);ctx.closePath();hornFill();
+    }else if(hornType==='espiral'){ // chifre de carneiro enrolado na lateral
+      const cx2=hs*14.6,cy2=-10.8;
+      ctx.beginPath();ctx.moveTo(hs*3.8,-11.8);
+      ctx.quadraticCurveTo(hs*9,-15.4,cx2-hs*3,cy2-4.6);
+      ctx.quadraticCurveTo(hs*8,-8.6,hs*3.8,-11.8);ctx.closePath();hornFill();
+      for(const[lw,col]of[[6.4,'rgba(60,50,36,0.9)'],[4.8,'#dcc9a4']]){
+        ctx.strokeStyle=col;
+        ctx.lineWidth=lw;ctx.beginPath();ctx.arc(cx2,cy2,6.6,hs>0?2.9:0.24,hs>0?2.9+4.6:0.24-4.6,hs<0);ctx.stroke();
+        ctx.lineWidth=lw*0.78;ctx.beginPath();ctx.arc(cx2,cy2,3.9,hs>0?2.9+4.6:0.24-4.6,hs>0?2.9+8.6:0.24-8.6,hs<0);ctx.stroke();
+        ctx.lineWidth=lw*0.55;ctx.beginPath();ctx.arc(cx2,cy2,1.8,hs>0?2.9+8.6:0.24-8.6,hs>0?2.9+11.4:0.24-11.4,hs<0);ctx.stroke();
+      }
+      ctx.strokeStyle='rgba(120,96,64,0.65)';ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.arc(cx2,cy2,6.6,hs>0?-0.6:Math.PI-2.2,hs>0?0.9:Math.PI-0.7,hs<0);ctx.stroke();
+    }else if(hornType==='galho'){ // galho com raminhos (bípede, não quadrúpede)
+      ctx.strokeStyle='#5a3d24';ctx.lineWidth=4.4;
+      ctx.beginPath();ctx.moveTo(hs*5,-11);
+      ctx.quadraticCurveTo(hs*11,-18,hs*15,-27);ctx.stroke();
+      ctx.strokeStyle='#6d4a2c';ctx.lineWidth=2.7;
+      ctx.beginPath();
+      ctx.moveTo(hs*9.6,-16.4);ctx.quadraticCurveTo(hs*14,-18,hs*18,-20.6);
+      ctx.moveTo(hs*12,-21);ctx.quadraticCurveTo(hs*11,-25,hs*9.6,-28.6);ctx.stroke();
+      ctx.strokeStyle='rgba(216,180,130,0.6)';ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(hs*6.4,-12.6);
+      ctx.quadraticCurveTo(hs*11.6,-19,hs*14.6,-26);ctx.stroke();
+    }else{ // curvo (padrão do Vigia)
+      ctx.beginPath();
+      ctx.moveTo(hs*4.2,-11.5);
+      ctx.quadraticCurveTo(hs*13.5,-20.5,hs*19,-19);
+      ctx.quadraticCurveTo(hs*14.6,-14.6,hs*11.4,-8.2);
+      ctx.quadraticCurveTo(hs*7.4,-7.6,hs*4.2,-11.5);ctx.closePath();hornFill();
+      ctx.strokeStyle='rgba(120,104,76,0.55)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.moveTo(hs*7.6,-13.4);ctx.quadraticCurveTo(hs*12.4,-16.4,hs*16.4,-16.8);
+      ctx.moveTo(hs*6.2,-10.4);ctx.quadraticCurveTo(hs*10.2,-12.6,hs*13.4,-12.8);ctx.stroke();
+    }
   }
   // forma da máscara
   const maskPath=()=>{
@@ -1726,8 +2002,13 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   };
   maskPath();
   const maskG=ctx.createRadialGradient(-2.4,-8.6,2,1.4,0,17.5);
-  maskG.addColorStop(0,'#ffffff');maskG.addColorStop(0.5,'#f3eddb');
-  maskG.addColorStop(0.82,'#d8cbb0');maskG.addColorStop(1,'#b3a284');
+  if(SK&&SK.mask){
+    maskG.addColorStop(0,shade(SK.mask,34));maskG.addColorStop(0.5,SK.mask);
+    maskG.addColorStop(0.82,shade(SK.mask,-26));maskG.addColorStop(1,shade(SK.mask,-58));
+  }else{
+    maskG.addColorStop(0,'#ffffff');maskG.addColorStop(0.5,'#f3eddb');
+    maskG.addColorStop(0.82,'#d8cbb0');maskG.addColorStop(1,'#b3a284');
+  }
   ctx.fillStyle=maskG;ctx.fill();
   ctx.save();maskPath();ctx.clip();
   // sombra lateral + bochecha + grão de osso
@@ -1749,6 +2030,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   ctx.moveTo(-3.8,-6.8);ctx.lineTo(-0.8,-5.2);ctx.stroke();
   ctx.strokeStyle='rgba(96,84,62,0.5)';
   ctx.beginPath();ctx.moveTo(8.8,4.6);ctx.lineTo(6.6,8.4);ctx.lineTo(7.8,11.8);ctx.stroke();
+  drawSkinMask(SK); // marca própria da skin, recortada pela máscara
   ctx.restore();
   maskPath();ctx.strokeStyle='rgba(52,46,34,0.72)';ctx.lineWidth=1.7;ctx.stroke();
   // luz de borda
@@ -1767,7 +2049,13 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
       ctx.stroke();continue;
     }
     const eg=ctx.createRadialGradient(ex,eyeY-1.4,0.6,ex,eyeY,eh);
-    eg.addColorStop(0,'#232e42');eg.addColorStop(0.55,'#0a0f18');eg.addColorStop(1,'#04060a');
+    if(SK&&SK.mark==='metadePreta'&&ex>0){ // olho claro no lado preto da máscara
+      eg.addColorStop(0,'#ffffff');eg.addColorStop(0.55,'#d8dde8');eg.addColorStop(1,'#8a94a8');
+    }else if(SK&&SK.eye){
+      eg.addColorStop(0,shade(SK.eye,52));eg.addColorStop(0.55,SK.eye);eg.addColorStop(1,shade(SK.eye,-64));
+    }else{
+      eg.addColorStop(0,'#232e42');eg.addColorStop(0.55,'#0a0f18');eg.addColorStop(1,'#04060a');
+    }
     ctx.fillStyle=eg;
     ctx.beginPath();ctx.ellipse(ex,eyeY,ew,eh,0.06,0,7);ctx.fill();
     ctx.strokeStyle='rgba(70,60,44,0.55)';ctx.lineWidth=1.1;ctx.stroke();
@@ -1779,6 +2067,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   // sombra da sobrancelha
   ctx.strokeStyle='rgba(110,96,70,0.5)';ctx.lineWidth=2.2;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(1.8,-6.6);ctx.quadraticCurveTo(5.8,-8,9.4,-6.2);ctx.stroke();
+  drawSkinHead(SK,flow); // chama da Brasa inclinando com o vento
   ctx.restore();
   /* lenço enrolado no pescoço: tricô, dobras e sombra (abaixo do queixo) */
   const wrapPath=()=>{
@@ -1817,6 +2106,7 @@ function drawPlayerShape(x,y,face,anim,cloak,scarf,atkT,atkDir,alpha,pose){
   ctx.restore();
   ctx.strokeStyle='rgba(40,18,10,0.6)';ctx.lineWidth=1.2;
   ctx.beginPath();ctx.ellipse(-7,-38.6,3.7,3.1,0.5,0,7);ctx.stroke();
+  drawSkinFront(SK,st,flow,hemWave,laSwing,'post'); // laço sobre o lenço
   /* cura: anel de luz + partículas subindo */
   if(st==='heal'){
     const hp=(pose&&pose.healP)||0.4;
@@ -2096,7 +2386,7 @@ function drawWorld(){
   if(S.shade&&S.shade.room===roomId){
     const sx=S.shade.x+11-cam.x,sy=S.shade.y+34-cam.y+Math.sin(time*3)*3;
     glow(sx,sy-18,62,'140,180,240',0.42);
-    drawPlayerShape(sx,sy,P.x<S.shade.x?1:-1,0,'#141a26','#3a5a8a',0,'side',0.92,{st:'idle'});
+    drawPlayerShape(sx,sy,P.x<S.shade.x?1:-1,0,'#141a26','#3a5a8a',0,'side',0.92,{st:'idle'},'sombra');
     ctx.fillStyle='#bfe0ff';
     ctx.beginPath();ctx.arc(sx+(P.x<S.shade.x?7:-7),sy-33,2.7,0,7);ctx.fill();
   }
@@ -2107,13 +2397,15 @@ function drawWorld(){
     const rx=lerp(r.dx==null?r.x:r.dx,r.x,0.35);r.dx=rx;
     const ry=lerp(r.dy==null?r.y:r.dy,r.y,0.35);r.dy=ry;
     glow(rx+11-cam.x,ry+16-cam.y,54,'240,190,225',0.3);
+    // skin do parceiro; cliente antigo sem skin cai nas cores roxo/rosa
     drawPlayerShape(rx+11-cam.x,ry+34-cam.y,r.face||1,r.anim||0,'#6a4480','#f0a8d0',
-      r.atkT>0?0.1:0,r.atkDir||'side',0.97,{st:r.st||'idle',healP:0.5});
+      r.atkT>0?0.1:0,r.atkDir||'side',0.97,{st:r.st||'idle',healP:0.5},
+      (r.skin&&typeof skinKnown==='function'&&skinKnown(r.skin))?r.skin:null);
     text(NET.role==='host'?'Parceiro':'Anfitrião',rx+11-cam.x,ry-54-cam.y,13,'#f0c8e0','center',true);
   }
   if(!P.dead&&(P.ifr<=0||Math.floor(time*14)%2===0)){
     glow(P.x+P.w/2-cam.x,P.y+P.h/2-cam.y,78,'190,220,255',0.34);
-    drawPlayerShape(P.x+P.w/2-cam.x,P.y+P.h-cam.y,P.face,P.anim,'#4a90b8','#ff7a5c',P.atkT,P.atkDir,1,playerPose());}
+    drawPlayerShape(P.x+P.w/2-cam.x,P.y+P.h-cam.y,P.face,P.anim,'#4a90b8','#ff7a5c',P.atkT,P.atkDir,1,playerPose(),S.skin);}
   for(const pr of projectiles){
     const x=pr.x+pr.w/2-cam.x,y=pr.y+pr.h/2-cam.y;
     glow(x,y,30,pr.color==='#bfe8ff'?'170,225,255':'190,255,170',0.85);
@@ -2163,15 +2455,15 @@ function drawHUD(){
   const ox=44,oy=46;
   ctx.fillStyle='rgba(8,12,20,0.65)';ctx.beginPath();ctx.arc(ox,oy,27,0,7);ctx.fill();
   ctx.strokeStyle='#8fa3bf';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(ox,oy,27,0,7);ctx.stroke();
-  if(P.soul>0){
+  if(P.essencia>0){
     ctx.save();ctx.beginPath();ctx.arc(ox,oy,24,0,7);ctx.clip();
-    const fh=48*(P.soul/99);
+    const fh=48*(P.essencia/99);
     const g=ctx.createLinearGradient(0,oy+24-fh,0,oy+24);
     g.addColorStop(0,'#dff2ff');g.addColorStop(1,'#6ab8e8');
     ctx.fillStyle=g;ctx.fillRect(ox-24,oy+24-fh,48,fh);
     ctx.restore();
   }
-  if(P.soul>=33){ctx.strokeStyle='rgba(191,232,255,'+(0.5+Math.sin(time*6)*0.4)+')';
+  if(P.essencia>=33){ctx.strokeStyle='rgba(191,232,255,'+(0.5+Math.sin(time*6)*0.4)+')';
     ctx.beginPath();ctx.arc(ox,oy,31,0,7);ctx.stroke();}
   // corações
   for(let i=0;i<maxMasks();i++){
@@ -2244,17 +2536,19 @@ function drawTitle(){
   const items=[
     hasSave()?'Continuar':'Jogar',
     'Novo jogo',
+    'Skins',
     'Coop online (celular + PC)',
     'Como jogar',
     'Tela cheia'
   ];
-  items.forEach((label,i)=>{
-    menuButton(label,VW/2-190,196+i*56,380,46,menuSel===i,()=>titleAction(i));
+  if(!helpOpen)items.forEach((label,i)=>{ // com o painel aberto, só o Fechar clica
+    menuButton(label,VW/2-190,186+i*50,380,42,menuSel===i,()=>titleAction(i));
   });
   text('Conclusão: '+completion()+'%   ·   Solo completo, coop opcional',VW/2,VH-24,15,'#8fa3bf','center');
+  text('v4 — 16 skins + mapa do reino',VW-14,VH-24,13,'#c9a86a','right',true);
   if(helpOpen){
-    panel(VW/2-330,86,660,368);
-    text('COMO JOGAR',VW/2,128,26,'#ffe9a8','center',true);
+    panel(VW/2-330,66,660,408);
+    text('COMO JOGAR',VW/2,108,26,'#ffe9a8','center',true);
     const lines=[
       'Mover: setas / WASD / botões na tela / gamepad',
       'Pular: Z ou Espaço (segure = pula mais alto)',
@@ -2265,10 +2559,11 @@ function drawTitle(){
       'Acertar inimigos enche a essência (orbe azul).',
       'Descanse nos bancos: salva, cura e equipa amuletos.',
       'Se morrer, sua sombra guarda os fragmentos. Recupere-a!',
-      'Mapa: M · Pausa: Esc · Interagir: ↑ ou E'
+      'Mapa: M · Pausa: Esc · Interagir: ↑ ou E',
+      'Skins: no título ou na pausa — 16 visuais, todos liberados.'
     ];
-    lines.forEach((l,i)=>text(l,VW/2,164+i*29,17,'#d8e2f0','center'));
-    menuButton('Fechar',VW/2-90,404,180,40,true,()=>{helpOpen=false});
+    lines.forEach((l,i)=>text(l,VW/2,142+i*26,17,'#d8e2f0','center'));
+    menuButton('Fechar',VW/2-90,420,180,38,true,()=>{helpOpen=false});
   }
 }
 let helpOpen=false;
@@ -2277,15 +2572,18 @@ function titleAction(i){
   if(i===0)startGame(false);
   else if(i===1){
     if(confirm('Começar um novo jogo? O progresso atual será apagado.')){
-      S=defaultSave();saveGame();startGame(true);
+      const keepSkin=S.skin;S=defaultSave();S.skin=keepSkin||'vigia';
+      saveGame();startGame(true);
     }
   }
-  else if(i===2){state='coop';coopSel=0;}
-  else if(i===3)helpOpen=true;
-  else if(i===4)toggleFS();
+  else if(i===2)openSkins('title');
+  else if(i===3){state='coop';coopSel=0;}
+  else if(i===4)helpOpen=true;
+  else if(i===5)toggleFS();
 }
 function startGame(fresh){
-  P.masks=maxMasks();P.soul=0;P.dead=false;
+  if(typeof skinKnown==='function'&&!skinKnown(S.skin))S.skin='vigia';
+  P.masks=maxMasks();P.essencia=0;P.dead=false;
   loadRoom(S.bench.room,S.bench.x,S.bench.y);
   state='play';
   showToast(fresh?'Desça, pequeno vigia. O Coração espera.':'Bem-vindo de volta a Véspera.');
@@ -2293,64 +2591,278 @@ function startGame(fresh){
 function drawPause(){
   drawWorld();drawHUD();
   ctx.fillStyle='rgba(4,6,10,0.62)';ctx.fillRect(0,0,VW,VH);
-  panel(VW/2-240,84,480,372);
-  text('PAUSA',VW/2,130,30,'#f0e6ce','center',true);
-  text('Conclusão: '+completion()+'% · Fragmentos: ◆ '+S.fragments,VW/2,160,16,'#aebfd4','center');
+  panel(VW/2-240,64,480,428);
+  text('PAUSA',VW/2,112,30,'#f0e6ce','center',true);
+  text('Conclusão: '+completion()+'% · Fragmentos: ◆ '+S.fragments,VW/2,142,16,'#aebfd4','center');
   const ab=[['dash','Manto do Vento (dash)'],['claw','Garras de Raiz (escalar)'],['wings','Asas de Cinza (pulo duplo)']];
   ab.forEach(([k,label],i)=>{
-    text((S.abilities[k]?'✦ ':'· ')+label,VW/2,192+i*26,16,S.abilities[k]?'#ffe9a8':'#5d6b7d','center');
+    text((S.abilities[k]?'✦ ':'· ')+label,VW/2,174+i*26,16,S.abilities[k]?'#ffe9a8':'#5d6b7d','center');
   });
-  const items=['Continuar','Mapa','Coop online','Som: '+(muted?'desligado':'ligado'),'Tela cheia','Menu principal'];
-  items.forEach((label,i)=>{
-    menuButton(label,VW/2-160,282+i*0,320,0,false,()=>{});
-    clickRects.pop();
-  });
+  const items=['Continuar','Skins','Mapa','Coop online','Som: '+(muted?'desligado':'ligado'),'Tela cheia','Menu principal'];
   // botões em 2 colunas
   items.forEach((label,i)=>{
     const col=i%2,row=Math.floor(i/2);
-    menuButton(label,VW/2-228+col*236,282+row*52,220,42,pauseSel===i,()=>pauseAction(i));
+    menuButton(label,VW/2-228+col*236,262+row*50,220,42,pauseSel===i,()=>pauseAction(i));
   });
 }
 let pauseSel=0;
 function pauseAction(i){
   SFX.ui();
   if(i===0)state='play';
-  else if(i===1)state='map';
-  else if(i===2){state='coop';coopSel=0;}
-  else if(i===3){muted=!muted;if(master)master.gain.value=muted?0:0.5;}
-  else if(i===4)toggleFS();
-  else if(i===5){saveGame();state='title';menuSel=0;}
+  else if(i===1)openSkins('pause');
+  else if(i===2){mapFrom='pause';state='map';}
+  else if(i===3){state='coop';coopSel=0;}
+  else if(i===4){muted=!muted;if(master)master.gain.value=muted?0:0.5;}
+  else if(i===5)toggleFS();
+  else if(i===6){saveGame();state='title';menuSel=0;}
+}
+/* ---- mapa do mundo ilustrado (pergaminho escuro, arte original) ----
+   Sem o mapa comprado: só as salas já visitadas aparecem.
+   Com o mapa da Mira: o reino inteiro, não visitadas como silhueta "???".
+   Camada estática em cache offscreen; só o marcador "você" pulsa. */
+const AREA_LABEL={vila:[1.15,-0.34],caverna:[5.0,0.42],jardim:[10.0,1.9],
+  nevoa:[7.35,5.42],fungos:[5.0,4.62],chuva:[9.55,4.98],agua:[12.0,5.42],
+  cristal:[13.6,-0.18],profundo:[13.6,2.02],coracao:[9.45,6.18]};
+// sala secreta sem nome no mapa (colidia com a Fonte; segredo é segredo)
+const ROOM_LABEL_HIDE={segredo:1};
+const MAP_LINKS=(()=>{const out=[],seen=new Set();
+  for(const id in ROOMS)for(const ex of ROOMS[id].exits){
+    if(!ROOMS[ex.to])continue;
+    const key=[id,ex.to].sort().join('|');
+    if(seen.has(key))continue;seen.add(key);out.push([id,ex.to]);
+  }return out;})();
+let MAP_CACHE=null,MAP_CACHE_KEY='';
+function mapRoomPos(r){return{x:52+r.mx*58,y:102+r.my*56};}
+function mapLabel(str,x,y,size,color,align,bold){
+  ctx.font=(bold?'bold ':'')+size+'px Georgia,serif';ctx.textAlign=align||'center';
+  ctx.lineWidth=3.4;ctx.strokeStyle='rgba(4,7,12,0.88)';ctx.lineJoin='round';
+  ctx.strokeText(str,x,y);
+  ctx.fillStyle=color;ctx.fillText(str,x,y);
+}
+function mapBlob(x,y,w,h,seed){
+  const R=rng(seed*31+7);
+  ctx.beginPath();
+  const n=9;
+  for(let i=0;i<=n;i++){
+    const a=i/n*Math.PI*2;
+    const rr2=0.82+R()*0.3;
+    const px=x+Math.cos(a)*w/2*rr2,py=y+Math.sin(a)*h/2*rr2;
+    if(i===0)ctx.moveTo(px,py);
+    else{
+      const pa=(i-0.5)/n*Math.PI*2;
+      ctx.quadraticCurveTo(x+Math.cos(pa)*w/2*1.02,y+Math.sin(pa)*h/2*1.02,px,py);
+    }
+  }
+  ctx.closePath();
+}
+function mapPin(kind,x,y){ // pinos desenhados com contorno (sem emoji)
+  ctx.save();ctx.lineCap='round';
+  ctx.fillStyle='rgba(8,12,20,0.88)';
+  ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill();
+  ctx.strokeStyle='#e8c87a';ctx.lineWidth=1.8;ctx.stroke();
+  if(kind==='banco'){
+    ctx.strokeStyle='#f0d08a';ctx.lineWidth=2.4;
+    ctx.beginPath();
+    ctx.moveTo(x-6,y-5);ctx.lineTo(x-6,y+1);ctx.lineTo(x+6,y+1); // encosto+assento
+    ctx.moveTo(x-4.5,y+1);ctx.lineTo(x-4.5,y+6);
+    ctx.moveTo(x+4.5,y+1);ctx.lineTo(x+4.5,y+6);ctx.stroke();
+  }else if(kind==='chefe'){
+    ctx.fillStyle='#f2ecdd';
+    ctx.beginPath();ctx.arc(x,y-1.6,5.6,0,7);ctx.fill();
+    ctx.fillRect(x-3.4,y+2.4,6.8,4);
+    ctx.fillStyle='#141a24';
+    ctx.beginPath();ctx.arc(x-2.2,y-1.8,1.6,0,7);ctx.arc(x+2.2,y-1.8,1.6,0,7);ctx.fill();
+    ctx.fillRect(x-0.7,y+0.6,1.4,2.2);
+  }else{ // sombra
+    glow(x,y,13,'140,190,255',0.55);
+    ctx.fillStyle='#bfe0ff';
+    ctx.beginPath();ctx.arc(x,y,4.4,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(220,240,255,0.9)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(x,y,7.6,0,7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function mapMiniIcon(area,x,y,R,th){
+  // silhuetinhas de cada bioma dentro da mancha da sala
+  ctx.save();ctx.lineCap='round';
+  const dark='rgba(5,9,15,0.55)',lite='rgba(255,255,255,0.35)';
+  for(let i=0;i<3;i++){
+    const ix=x-26+i*26+(R()-0.5)*8,iy=y+8+(R()-0.5)*8,s=0.75+R()*0.5;
+    ctx.fillStyle=dark;
+    if(area==='vila'||area==='chuva'){ // casinhas/torres
+      ctx.fillRect(ix-7*s,iy-16*s,14*s,22*s);
+      ctx.beginPath();ctx.moveTo(ix-9*s,iy-16*s);ctx.lineTo(ix,iy-27*s);
+      ctx.lineTo(ix+9*s,iy-16*s);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba('+th.glow+',0.95)';
+      ctx.fillRect(ix-2*s,iy-10*s,4*s,6*s);
+    }else if(area==='cristal'||area==='coracao'){ // cristais
+      ctx.fillStyle=th.accent;ctx.globalAlpha=0.85;
+      ctx.beginPath();ctx.moveTo(ix,iy-26*s);ctx.lineTo(ix+7*s,iy+6*s);
+      ctx.lineTo(ix-7*s,iy+6*s);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+      ctx.strokeStyle=lite;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(ix,iy-26*s);ctx.lineTo(ix+2*s,iy+6*s);ctx.stroke();
+    }else if(area==='fungos'){ // cogumelos
+      ctx.fillRect(ix-2.4*s,iy-8*s,4.8*s,14*s);
+      ctx.fillStyle=th.accent;
+      ctx.beginPath();ctx.ellipse(ix,iy-8*s,11*s,6.4*s,0,Math.PI,0);ctx.fill();
+      ctx.fillStyle='rgba(255,240,210,0.9)';
+      ctx.beginPath();ctx.arc(ix-4*s,iy-11*s,1.7*s,0,7);ctx.arc(ix+3.4*s,iy-12.6*s,1.4*s,0,7);ctx.fill();
+    }else if(area==='jardim'){ // árvores
+      ctx.fillRect(ix-2*s,iy-6*s,4*s,13*s);
+      ctx.beginPath();ctx.ellipse(ix,iy-14*s,12*s,9*s,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,205,225,0.9)';
+      ctx.beginPath();ctx.arc(ix-5*s,iy-16*s,1.8*s,0,7);ctx.arc(ix+5*s,iy-12*s,1.6*s,0,7);ctx.fill();
+    }else if(area==='nevoa'){ // bolhas
+      ctx.strokeStyle='rgba(255,205,238,0.85)';ctx.lineWidth=1.7;
+      ctx.beginPath();ctx.arc(ix,iy-12*s,7.5*s,0,7);ctx.stroke();
+      ctx.beginPath();ctx.arc(ix+7*s,iy-3*s,4.6*s,0,7);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.85)';
+      ctx.beginPath();ctx.arc(ix-2.6*s,iy-14.6*s,1.5*s,0,7);ctx.fill();
+    }else if(area==='agua'){ // ondas do canal
+      ctx.strokeStyle='rgba(150,240,215,0.9)';ctx.lineWidth=2.2;
+      ctx.beginPath();
+      ctx.moveTo(ix-11*s,iy-4*s);
+      ctx.quadraticCurveTo(ix-5.5*s,iy-10*s,ix,iy-4*s);
+      ctx.quadraticCurveTo(ix+5.5*s,iy+2*s,ix+11*s,iy-4*s);ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ix-11*s,iy+4*s);
+      ctx.quadraticCurveTo(ix-5.5*s,iy-2*s,ix,iy+4*s);
+      ctx.quadraticCurveTo(ix+5.5*s,iy+10*s,ix+11*s,iy+4*s);ctx.stroke();
+    }else if(area==='caverna'){ // arco de túnel
+      ctx.strokeStyle=dark;ctx.lineWidth=6*s;
+      ctx.beginPath();ctx.arc(ix,iy+6*s,10*s,Math.PI,0);ctx.stroke();
+      ctx.strokeStyle='rgba('+th.glow+',0.7)';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.arc(ix,iy+6*s,13.4*s,Math.PI,0);ctx.stroke();
+    }else{ // profundo: chaminé da forja com brasa
+      ctx.fillRect(ix-5*s,iy-18*s,10*s,24*s);
+      ctx.fillStyle='rgba(255,150,80,0.95)';
+      ctx.beginPath();ctx.arc(ix,iy-22*s,3.4*s,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,200,130,0.6)';
+      ctx.beginPath();ctx.arc(ix+4*s,iy-28*s,2.4*s,0,7);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawMapStatic(){
+  const g=ctx.createRadialGradient(VW/2,VH/2,120,VW/2,VH/2,640);
+  g.addColorStop(0,'#16203a');g.addColorStop(0.65,'#0d1526');g.addColorStop(1,'#060a14');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  const R=rng(4242);
+  for(let i=0;i<60;i++){ // grão leve do pergaminho (camada em cache)
+    ctx.fillStyle=i%3?'rgba(255,240,210,0.05)':'rgba(0,0,0,0.16)';
+    ctx.fillRect(R()*VW,R()*VH,2,2);
+  }
+  ctx.strokeStyle='rgba(201,168,106,0.75)';ctx.lineWidth=2.4;
+  rr(16,14,VW-32,VH-28,16);ctx.stroke();
+  ctx.strokeStyle='rgba(201,168,106,0.35)';ctx.lineWidth=1.2;
+  rr(23,21,VW-46,VH-42,12);ctx.stroke();
+  mapLabel('MAPA DO REINO DE VÉSPERA',VW/2,56,30,'#f0e6ce','center',true);
+  ctx.fillStyle='#c9a86a';ctx.fillRect(VW/2-130,66,260,2);
+  const known=id=>S.visited.includes(id);
+  // caminhos entre salas ligadas (túneis tracejados legíveis)
+  for(const[a,b]of MAP_LINKS){
+    const bothKnown=known(a)&&known(b);
+    if(!S.hasMap&&!bothKnown)continue;
+    const p1=mapRoomPos(ROOMS[a]),p2=mapRoomPos(ROOMS[b]);
+    const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2-16};
+    ctx.lineCap='round';
+    ctx.strokeStyle='rgba(4,7,12,0.75)';ctx.lineWidth=5;ctx.setLineDash([6,6]);
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);
+    ctx.quadraticCurveTo(mid.x,mid.y,p2.x,p2.y);ctx.stroke();
+    ctx.strokeStyle=bothKnown?'rgba(240,222,182,0.85)':'rgba(165,182,208,0.4)';
+    ctx.lineWidth=2.8;
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);
+    ctx.quadraticCurveTo(mid.x,mid.y,p2.x,p2.y);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // manchas ilustradas das salas, com textura de terreno
+  for(const id in ROOMS){
+    const r=ROOMS[id],th=THEMES[r.area],p=mapRoomPos(r);
+    const vis=known(id);
+    if(!vis&&!S.hasMap)continue;
+    const bw=84+Math.min(24,r.w*0.45),bh=58+Math.min(18,r.h*0.4);
+    if(vis)glow(p.x,p.y,bw*0.72,th.glow,0.16);
+    mapBlob(p.x,p.y,bw,bh,r.seed);
+    if(vis){
+      const bg2=ctx.createLinearGradient(p.x,p.y-bh/2,p.x,p.y+bh/2);
+      bg2.addColorStop(0,shade(th.mid,26));bg2.addColorStop(1,shade(th.far,-12));
+      ctx.fillStyle=bg2;ctx.fill();
+      ctx.strokeStyle=shade(th.accent,-30);ctx.lineWidth=1.8;ctx.stroke();
+      ctx.save();mapBlob(p.x,p.y,bw,bh,r.seed);ctx.clip();
+      const TR=rng(r.seed*17+3); // textura: grão + curvas de nível
+      for(let i=0;i<26;i++){
+        ctx.fillStyle=i%3?'rgba(0,0,0,0.14)':'rgba(255,255,255,0.10)';
+        ctx.fillRect(p.x-bw/2+TR()*bw,p.y-bh/2+TR()*bh,2.2,2.2);
+      }
+      ctx.strokeStyle='rgba(0,0,0,0.20)';ctx.lineWidth=1.4;
+      mapBlob(p.x,p.y,bw*0.72,bh*0.68,r.seed+9);ctx.stroke();
+      mapBlob(p.x,p.y,bw*0.46,bh*0.42,r.seed+21);ctx.stroke();
+      mapMiniIcon(r.area,p.x,p.y,rng(r.seed*13+5),th);
+      ctx.restore();
+    }else{ // não visitada: só silhueta
+      ctx.fillStyle='rgba(26,34,50,0.88)';ctx.fill();
+      ctx.strokeStyle='rgba(110,128,158,0.5)';ctx.lineWidth=1.5;ctx.stroke();
+      mapLabel('???',p.x,p.y+6,17,'#8ea2bc','center',true);
+    }
+  }
+  // pinos + nome da sala por cima de tudo (≥12px, com contorno)
+  for(const id in ROOMS){
+    const r=ROOMS[id],p=mapRoomPos(r);
+    if(!known(id))continue;
+    const bw=84+Math.min(24,r.w*0.45),bh=58+Math.min(18,r.h*0.4);
+    if(r.bench)mapPin('banco',p.x-bw/2+13,p.y-bh/2+11);
+    if(r.boss&&!S.bosses[r.boss.type])mapPin('chefe',p.x+bw/2-13,p.y-bh/2+11);
+    if(S.shade&&S.shade.room===id)mapPin('sombra',p.x,p.y-bh/2+9);
+    if(r.name!==AREA_NAMES[r.area]&&!ROOM_LABEL_HIDE[id])
+      mapLabel(r.name,p.x,p.y+bh/2+15,12,'#f2ecdd','center',id===roomId);
+  }
+  // nomes das áreas
+  const areaKnown={};
+  for(const id in ROOMS)if(known(id))areaKnown[ROOMS[id].area]=true;
+  for(const area in AREA_LABEL){
+    const aKnown=!!areaKnown[area];
+    if(!aKnown&&!S.hasMap)continue;
+    const lp=AREA_LABEL[area];
+    const align=area==='profundo'||area==='cristal'?'right':area==='vila'?'left':'center';
+    const lx=align==='right'?924:align==='left'?36:52+lp[0]*58;
+    mapLabel(aKnown?AREA_NAMES[area].toUpperCase():'???',
+      lx,102+lp[1]*56,14.5,aKnown?'#ffe9a8':'#8ea2bc',align,true);
+  }
+  // legenda com os mesmos pinos
+  const ly=VH-70;
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(VW/2-196,ly-4,6,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(20,26,36,0.8)';ctx.lineWidth=1.6;ctx.stroke();
+  mapLabel('você',VW/2-160,ly,14,'#d8e2f0','center');
+  mapPin('banco',VW/2-104,ly-4);mapLabel('banco',VW/2-66,ly,14,'#d8e2f0','center');
+  mapPin('chefe',VW/2-6,ly-4);mapLabel('chefe',VW/2+34,ly,14,'#d8e2f0','center');
+  mapPin('sombra',VW/2+92,ly-4);mapLabel('sua sombra',VW/2+152,ly,14,'#d8e2f0','center');
+  if(!S.hasMap)
+    mapLabel('Mapa incompleto: só lugares visitados. A Mira, na Vila, vende o mapa completo por ◆ 120.',
+      VW/2,VH-94,14,'#e8d89f','center');
 }
 function drawMap(){
-  ctx.fillStyle='#0a0e16';ctx.fillRect(0,0,VW,VH);
-  text('MAPA DO REINO',VW/2,54,30,'#f0e6ce','center',true);
-  if(!S.hasMap){
-    text('Você ainda não tem o mapa.',VW/2,220,21,'#d8e2f0','center');
-    text('A Mira, na Vila de Véspera, vende um por ◆ 120.',VW/2,254,18,'#aebfd4','center');
-    text('Salas visitadas: '+S.visited.length+' de '+Object.keys(ROOMS).length,VW/2,300,17,'#8fa3bf','center');
+  const key=(S.hasMap?1:0)+'|'+S.visited.join(',')+'|'+roomId+'|'+
+    (S.shade?S.shade.room:'')+'|'+Object.keys(S.bosses).filter(k=>S.bosses[k]).join(',');
+  if(MAP_CACHE&&MAP_CACHE_KEY===key){
+    ctx.drawImage(MAP_CACHE,0,0);
   }else{
-    const cw=52,ch=44,ox=VW/2-8.2*cw,oy=120;
-    for(const id in ROOMS){
-      const r=ROOMS[id],visited=S.visited.includes(id);
-      const x=ox+r.mx*cw,y=oy+r.my*ch;
-      ctx.fillStyle=visited?THEMES[r.area].mid:'rgba(40,50,68,0.35)';
-      rr(x+3,y+3,cw-6,ch-6,7);ctx.fill();
-      ctx.strokeStyle=id===roomId?'#ffe9a8':'#54657e';ctx.lineWidth=id===roomId?3:1.4;
-      rr(x+3,y+3,cw-6,ch-6,7);ctx.stroke();
-      if(visited){
-        if(r.bench)text('🪑',x+cw/2,y+ch/2+7,17,'#fff','center');
-        if(r.boss&&!S.bosses[r.boss.type])text('☠',x+cw/2,y+ch/2+7,18,'#e88a8a','center');
-        if(S.shade&&S.shade.room===id)text('◉',x+cw/2,y+16,15,'#bfe0ff','center');
-      }
-      if(id===roomId){
-        ctx.fillStyle='#ffffff';ctx.beginPath();
-        ctx.arc(x+cw/2,y+ch/2,6+Math.sin(time*5)*1.6,0,7);ctx.fill();
-      }
-    }
-    text(ROOMS[roomId].name===AREA_NAMES[ROOMS[roomId].area]?ROOMS[roomId].name:ROOMS[roomId].name+' — '+AREA_NAMES[ROOMS[roomId].area],VW/2,oy+4*ch+34,19,'#ffe9a8','center',true);
-    text('● você   🪑 banco   ☠ chefe   ◉ sua sombra',VW/2,oy+4*ch+62,15,'#8fa3bf','center');
+    drawMapStatic();
+    MAP_CACHE_KEY=key;MAP_CACHE=null;
+    try{ // copia a camada estática p/ offscreen (reuso nos próximos frames)
+      const c=document.createElement('canvas');c.width=VW;c.height=VH;
+      const g2=c.getContext&&c.getContext('2d');
+      if(g2&&g2!==ctx&&c.width===VW){g2.drawImage(cv,0,0);MAP_CACHE=c;}
+    }catch(e){}
   }
-  menuButton('Voltar',VW/2-90,VH-66,180,42,true,()=>{state='play'});
+  // marcador pulsante do jogador (dinâmico)
+  const p=mapRoomPos(ROOMS[roomId]);
+  ctx.strokeStyle='rgba(255,233,168,'+(0.65+Math.sin(time*5)*0.3)+')';
+  ctx.lineWidth=2.8;
+  ctx.beginPath();ctx.arc(p.x,p.y,17+Math.sin(time*5)*3.4,0,7);ctx.stroke();
+  ctx.fillStyle='#ffffff';
+  ctx.beginPath();ctx.arc(p.x,p.y,6.4,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(20,26,36,0.8)';ctx.lineWidth=1.6;ctx.stroke();
+  menuButton('Voltar',VW/2-90,VH-60,180,40,true,()=>{state=mapFrom;});
 }
 const SHOP_ITEMS=[
   {id:'mapa',name:'Mapa do Reino',price:120,desc:'Revela o mapa (M) com salas e pinos.',
@@ -2616,7 +3128,7 @@ function netTick(dt){
   if(NET.sendT<=0&&(NET.connected||NET.bc)){
     NET.sendT=0.05;
     netSend({t:'state',room:roomId,x:P.x,y:P.y,face:P.face,anim:P.anim,
-      atkT:P.atkT,atkDir:P.atkDir,masks:P.masks,st:playerPose().st});
+      atkT:P.atkT,atkDir:P.atkDir,masks:P.masks,st:playerPose().st,skin:S.skin});
     if(NET.role==='host'){
       netSend({t:'world',room:roomId,
         enemies:enemies.map(e=>({x:e.x,y:e.y,dir:e.dir,hp:e.hp,dead:e.dead})),
@@ -2625,6 +3137,15 @@ function netTick(dt){
   }
 }
 let coopSel=0;
+let mapFrom='play'; // mapa volta para onde foi aberto (play ou pause)
+function syncMenuClass(){ // botões de toque só no gameplay
+  try{
+    const cl=document.body&&document.body.classList;if(!cl)return;
+    const menu=state!=='play';
+    if(typeof cl.toggle==='function')cl.toggle('menu',menu);
+    else if(menu)cl.add('menu');else if(cl.remove)cl.remove('menu');
+  }catch(e){}
+}
 function drawCoop(){
   room=ROOMS.vila;cam.x=240+Math.sin(time*0.12)*160;cam.y=40;
   drawWorld();
@@ -2666,6 +3187,8 @@ function frame(now){
   toast.t=Math.max(0,toast.t-dt);
   musicTick(dt);
   clickRects=[];
+  const stateAtStart=state;
+  syncMenuClass();
   // navegação por teclado nos menus
   const nav=(sel,len,set)=>{
     if(pressed.down||pressed.right)set((sel+1)%len);
@@ -2674,13 +3197,26 @@ function frame(now){
   if(state==='title'&&helpOpen){
     if(pressed.pause||pressed.interact||pressed.jump)helpOpen=false;
   }else if(state==='title'&&!helpOpen){
-    nav(menuSel,5,v=>menuSel=v);
+    nav(menuSel,6,v=>menuSel=v);
     if(pressed.interact||pressed.jump)titleAction(menuSel);
     if(pressed.pause)helpOpen=false;
-  }else if(state==='pause'){
-    nav(pauseSel,6,v=>pauseSel=v);
+  }else if(state==='pause'){ // grade 2 colunas espacial (7 itens)
+    let col=pauseSel%2,row=Math.floor(pauseSel/2);
+    if(pressed.right&&col===0&&pauseSel+1<7)pauseSel++;
+    if(pressed.left&&col===1)pauseSel--;
+    if(pressed.down){row=(row+1)%4;pauseSel=Math.min(row*2+col,6);}
+    if(pressed.up){row=(row+3)%4;pauseSel=Math.min(row*2+col,6);}
     if(pressed.interact||pressed.jump)pauseAction(pauseSel);
     if(pressed.pause)state='play';
+  }else if(state==='skins'){ // grade 4x4 espacial: linha e coluna separadas
+    let col=skinSel%4,row=Math.floor(skinSel/4);
+    if(pressed.right)col=(col+1)%4;
+    if(pressed.left)col=(col+3)%4;
+    if(pressed.down)row=(row+1)%4;
+    if(pressed.up)row=(row+3)%4;
+    skinSel=row*4+col;
+    if(pressed.interact||pressed.jump)equipSkin(skinSel);
+    if(pressed.pause||pressed.map)closeSkins();
   }else if(state==='coop'){
     nav(coopSel,3,v=>coopSel=v);
     if(pressed.interact||pressed.jump)coopAction(coopSel);
@@ -2700,14 +3236,17 @@ function frame(now){
   }else if(state==='dialog'){
     if(pressed.interact||pressed.jump||pressed.attack)advanceDialog();
   }else if(state==='map'){
-    if(pressed.map||pressed.pause||pressed.interact)state='play';
+    if(pressed.map||pressed.pause||pressed.interact)state=mapFrom;
   }else if(state==='dead'){
     if(pressed.interact||pressed.jump)respawn();
   }else if(state==='ending'){
     if(pressed.interact||pressed.jump)state='play';
   }else if(state==='play'){
     if(pressed.pause){state='pause';pauseSel=0;}
-    else if(pressed.map)state='map';
+    else if(pressed.map){mapFrom='play';state='map';}
+  }
+  if(state==='play'&&stateAtStart!=='play'){
+    pressed.interact=false;pressed.jump=false; // confirmação do menu não interage/pula
   }
   if(state==='play'){
     acc+=dt;const step=1/60;let n=0;
@@ -2738,6 +3277,7 @@ function frame(now){
   else if(state==='coop')drawCoop();
   else if(state==='map')drawMap();
   else if(state==='pause')drawPause();
+  else if(state==='skins')drawSkins();
   else if(state==='shop')drawShop();
   else if(state==='bench')drawBenchScreen();
   else if(state==='dialog')drawDialog();
@@ -2776,8 +3316,453 @@ if(PARAMS.get('auto')){ // modo de teste: entra direto e anda sozinho
   },420);
 }
 window.__game={get state(){return state},P,S,ROOMS,loadRoom,startGame,NET,netHost,netJoin,
+  get SKINS(){return SKINS},skinDef,equipSkin,openSkins,
   get roomId(){return roomId},completion};
 requestAnimationFrame(frame);
+
+/* catalogo de skins: 16 + mapa do mundo */
+/* ---------------- skins do protagonista ----------------
+   Skin é só pintura: hitbox, timing e stats não mudam.
+   Temas/clima modelados de referência do jogador; arte 100% original
+   por código (nenhum desenho copiado). Todas liberadas, sem custo. */
+const SKINS=[
+ {id:'vigia',name:'O Vigia',frase:'O guardião que acordou nas cinzas e desce pelo Coração.',
+  cloak:'#4a90b8',scarf:'#ff7a5c',horn:'curvo',mask:null,mark:null,eye:null,acc:null,gem:'#7ad8e8'},
+ {id:'enterrado',name:'O Acorrentado',frase:'Preso à pedra da Encruzilhada por eras. Um dia, a corrente afrouxou.',
+  cloak:'#6b6f78',scarf:'#3c3f47',horn:'quebrado',mask:'#d8d4c8',mark:'rachadura',markCol:'rgba(70,66,58,0.85)',
+  eye:'#c8d4e0',acc:'correntes',gem:'#9aa3ad'},
+ {id:'corrupcao',name:'A Praga Roxa',frase:'Os esporos dos Campos floresceram no manto dele. Ele nem percebeu.',
+  cloak:'#175e5c',scarf:'#7a3a8c',horn:'alto',mask:'#e6e2d2',mark:'pintas',markCol:'rgba(122,58,140,0.75)',
+  eye:'#c07ae0',acc:'manchas',gem:'#b06ae0'},
+ {id:'trevas',name:'O Eclipse',frase:'Carrega na testa o disco que apaga a lua de Véspera.',
+  cloak:'#4a1626',scarf:'#171017',horn:'lua',mask:'#e8e0d8',mark:'eclipse',
+  eye:'#e85a7a',acc:'farrapos',gem:'#e85a7a'},
+ {id:'desolacao',name:'A Brasa',frase:'Uma fagulha da forja apagada teima em arder sobre a máscara.',
+  cloak:'#3a3f47',scarf:'#8a5a2a',horn:'coroa',mask:'#e2d8c4',mark:null,
+  eye:'#ffb03a',acc:'chama',gem:'#ffb03a'},
+ {id:'fim',name:'O Último Sino',frase:'Quando o sino da vila toca sozinho, é ele quem vem descendo.',
+  cloak:'#8c2430',scarf:'#2a1216',horn:'alto',mask:'#f0e6da',mark:'mancha',markCol:'rgba(160,28,40,0.85)',
+  eye:'#ff5a4a',acc:'sino',gem:'#e83a4a'},
+ {id:'olho',name:'A Vigília Verde',frase:'Vigia a Trilha Musgosa e carrega a cura em frascos de seiva.',
+  cloak:'#57a887',scarf:'#d8c9a0',horn:'lua',mask:'#eef2e2',mark:'olho',markCol:'rgba(23,94,92,0.9)',
+  eye:'#2a8a7a',acc:'frascos',gem:'#7ae8c8'},
+ {id:'carne',name:'O Tendão',frase:'Lenço vermelho, garra no ombro: o reino também tem músculos.',
+  cloak:'#7a4a3a',scarf:'#c22e2e',horn:'grande',mask:'#ead9c8',mark:'rachadura',markCol:'rgba(150,40,40,0.8)',
+  eye:'#e83a3a',acc:'garra',scarfBig:true,gem:'#e85a5a'},
+ {id:'cacada',name:'O Rastreador',frase:'Chifres de galho e pelagem: lê pegadas que a cinza já cobriu.',
+  cloak:'#6d4a2c',scarf:'#4a3a26',horn:'galho',mask:'#e6dbc4',mark:'marca',markCol:'rgba(120,60,30,0.9)',
+  eye:'#d8a04a',acc:'pelagem',gem:'#d8a04a'},
+ {id:'solitario',name:'O Exilado',frase:'Expulso da vila, metade na sombra. O medalhão é tudo que restou.',
+  cloak:'#646e7c',scarf:'#39414e',horn:'lua',mask:'#f2f0ea',mark:'metadeSombra',
+  eye:null,acc:'medalhao',gem:'#c8d4e0'},
+ {id:'matanca',name:'O Carniceiro',frase:'Preto e vermelho, garras prontas. Não provoque.',
+  cloak:'#1c1c22',scarf:'#a01c28',horn:'grande',mask:'#ded8d2',mark:'rachadura',markCol:'rgba(160,28,40,0.85)',
+  eye:'#ff3a3a',acc:'garras',gem:'#e83a3a'},
+ {id:'espiral',name:'A Volta',frase:'Desce em círculos pelas galerias, sempre mais fundo, sempre de volta.',
+  cloak:'#4a5a78',scarf:'#c9a86a',horn:'espiral',mask:'#e8ecf2',mark:'espiral',markCol:'rgba(74,90,120,0.9)',
+  eye:'#7ab8e8',acc:'corda',gem:'#e8c87a'},
+ {id:'estranho',name:'O Visitante',frase:'Laço grande, mangas longas. Ninguém sabe de onde veio.',
+  cloak:'#5a4a7a',scarf:'#c22e4a',horn:'coroa',mask:'#f0e8ee',mark:'pintas',markCol:'rgba(194,46,74,0.65)',
+  eye:'#e87ab8',acc:'laco',gem:'#e87ab8'},
+ {id:'vasto',name:'O Abismo',frase:'Uma faixa de luz rachada sobre o escuro. O manto cobre o caminho todo.',
+  cloak:'#14141c',scarf:'#e8e4da',horn:'lua',mask:'#26262f',mark:'faixaRachada',
+  eye:'#f2f2f2',acc:'mantoLongo',gem:'#f2f2f2'},
+ {id:'teia',name:'A Fiandeira',frase:'Tece na barra do manto os segredos da vila adormecida.',
+  cloak:'#1d2c52',scarf:'#8fb8d8',horn:'curvo',mask:'#e6ecf4',mark:'pintas',markCol:'rgba(29,44,82,0.8)',
+  eye:'#8fb8e8',acc:'teiaBarra',gem:'#8fb8e8'},
+ {id:'extincao',name:'A Última Neve',frase:'Branca como a neve que caiu sobre a Serra, com a barra em brasa.',
+  cloak:'#eef0f2',scarf:'#e8e4da',horn:'quebrado',mask:'#ffffff',mark:'rachadura',markCol:'rgba(120,124,132,0.85)',
+  eye:'#5a6470',acc:'pontaVermelha',gem:'#e83a4a'}
+];
+function skinKnown(id){return SKINS.some(s=>s.id===id)}
+function skinDef(id){return SKINS.find(s=>s.id===id)||SKINS[0]} // fallback: O Vigia
+let skinSel=0,skinsFrom='title';
+function openSkins(from){
+  if(!skinKnown(S.skin))S.skin='vigia'; // normaliza skin desconhecida
+  skinsFrom=from||'title';
+  const i=SKINS.findIndex(s=>s.id===S.skin);skinSel=i>=0?i:0;
+  state='skins';
+}
+function closeSkins(){state=skinsFrom==='pause'?'pause':'title';}
+function equipSkin(i){
+  if(i<0||i>=SKINS.length)return; // fora da grade: rejeita, não clampa
+  const sk=SKINS[i];
+  skinSel=SKINS.indexOf(sk);S.skin=sk.id;saveGame();SFX.ui();
+  showToast('Skin equipada: '+sk.name);
+}
+
+/* ---- acessórios atrás do corpo (dentro do transform do personagem) ---- */
+function drawSkinBack(SK,st,flow,hemWave){
+  if(!SK||!SK.acc)return;
+  ctx.save();ctx.lineCap='round';
+  if(SK.acc==='mantoLongo'){ // manto preto esvoaçante com borda clara
+    const sway=flow*0.8,wv=Math.sin(time*5.2)*3;
+    ctx.beginPath();
+    ctx.moveTo(-6,-46);
+    ctx.quadraticCurveTo(-24-sway,-32,-21-sway,-6+hemWave+wv);
+    ctx.lineTo(-14-sway*0.7,-13+hemWave);ctx.lineTo(-8,-4+wv);
+    ctx.lineTo(-2,-12-hemWave);ctx.lineTo(4,-5);
+    ctx.quadraticCurveTo(8,-28,4,-44);
+    ctx.quadraticCurveTo(-1,-48,-6,-46);ctx.closePath();
+    const g=ctx.createLinearGradient(-24,0,8,0);
+    g.addColorStop(0,'#050508');g.addColorStop(1,'#23232e');
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(240,240,245,0.75)';ctx.lineWidth=1.8;ctx.stroke();
+  }else if(SK.acc==='farrapos'){ // tiras esfarrapadas vinho/preto
+    for(let i=0;i<4;i++){
+      const bx=-14+i*8,len=(30+((i*37)%16))-(st==='fall'?9:0),sw=flow*0.35+Math.sin(time*6+i*1.7)*2.4;
+      ctx.fillStyle=i%2?'#4a1626':'#5c1c30';
+      ctx.beginPath();
+      ctx.moveTo(bx,-40);ctx.quadraticCurveTo(bx-3-sw,-40+len*0.6,bx-1-sw,-40+len);
+      ctx.lineTo(bx+2.6-sw,-40+len-6);ctx.lineTo(bx+4.6,-40);ctx.closePath();ctx.fill();
+    }
+  }else if(SK.acc==='laco'){ // mangas longas penduradas com garras nas pontas
+    for(const dir of[-1,1]){
+      const sway=flow*0.3+Math.sin(time*5.6+dir)*2,lift=st==='fall'?-8:0;
+      ctx.fillStyle=shade(SK.cloak,-24);
+      ctx.beginPath();
+      ctx.moveTo(dir*8,-43);
+      ctx.quadraticCurveTo(dir*15,-30+lift*0.5,dir*14-sway,-14+lift);
+      ctx.lineTo(dir*10-sway,-14+lift);ctx.quadraticCurveTo(dir*9,-28,dir*5,-41);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(10,6,16,0.6)';ctx.lineWidth=1.3;ctx.stroke();
+      ctx.strokeStyle='#e9e0ca';ctx.lineWidth=1.9;
+      for(let c=0;c<3;c++){ctx.beginPath();
+        ctx.moveTo(dir*14-sway-2+c*2,-14+lift);
+        ctx.quadraticCurveTo(dir*14-sway-2+c*2,-10.5+lift,dir*14-sway-3.4+c*2,-8.6+lift);ctx.stroke();}
+    }
+  }else if(SK.acc==='pelagem'){ // cauda peluda atrás
+    const sw=flow*0.5+Math.sin(time*4.4)*2.6;
+    ctx.fillStyle='#4a3220';
+    ctx.beginPath();
+    ctx.moveTo(-8,-24);
+    ctx.quadraticCurveTo(-20-sw,-18,-19-sw,-4+hemWave);
+    ctx.lineTo(-14-sw,-9);ctx.lineTo(-11-sw,-2);ctx.lineTo(-7,-10);
+    ctx.quadraticCurveTo(-5,-18,-8,-24);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(216,180,130,0.5)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(-10,-20);ctx.quadraticCurveTo(-16-sw,-14,-15-sw,-7);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---- acessórios na frente (sobre manto/cinto, sob a cura) ---- */
+function drawSkinFront(SK,st,flow,hemWave,laSwing,phase){
+  if(!SK||!SK.acc)return;
+  if(phase==='pre'&&SK.acc==='laco')return; // laço vai depois do lenço do pescoço
+  if(phase==='post'&&SK.acc!=='laco')return;
+  ctx.save();ctx.lineCap='round';
+  ctx.translate(Math.sin(time*6.4)*0.7+flow*0.035,Math.sin(time*5.1)*0.45); // balanço
+  const acc=SK.acc;
+  if(acc==='correntes'){
+    ctx.strokeStyle='rgba(20,24,30,0.8)';ctx.lineWidth=5.6;ctx.setLineDash([4,2.6]);
+    ctx.beginPath();ctx.moveTo(-10.5,-44.5);ctx.quadraticCurveTo(0,-31,10.5,-23.5);
+    ctx.moveTo(10.5,-44.5);ctx.quadraticCurveTo(0,-33,-10.5,-24.5);ctx.stroke();
+    ctx.strokeStyle='#aeb8c4';ctx.lineWidth=4.2;
+    ctx.beginPath();ctx.moveTo(-10.5,-44.5);ctx.quadraticCurveTo(0,-31,10.5,-23.5);
+    ctx.moveTo(10.5,-44.5);ctx.quadraticCurveTo(0,-33,-10.5,-24.5);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle='#d8e0ea';ctx.lineWidth=3; // cadeado grande
+    ctx.beginPath();ctx.arc(0,-30.5,4.6,Math.PI,0);ctx.stroke();
+    const lg2=ctx.createLinearGradient(0,-31,0,-19);
+    lg2.addColorStop(0,'#aeb8c4');lg2.addColorStop(1,'#5d6672');
+    ctx.fillStyle=lg2;rr(-6.2,-30.5,12.4,11,2);ctx.fill();
+    ctx.strokeStyle='rgba(10,12,16,0.8)';ctx.lineWidth=1.6;rr(-6.2,-30.5,12.4,11,2);ctx.stroke();
+    ctx.fillStyle='#14181f';ctx.beginPath();ctx.arc(0,-25.6,2.1,0,7);ctx.fill();
+    ctx.fillRect(-1.1,-25.6,2.2,3.6);
+  }else if(acc==='manchas'){ // manchas roxas da corrupção no manto
+    ctx.fillStyle='rgba(122,58,140,0.55)';
+    for(const[mx,my,mr]of[[-8,-34,4.6],[7.5,-28,5.4],[-5,-16,3.8],[9,-40,3.2],[2,-20,2.8]]){
+      ctx.beginPath();ctx.ellipse(mx,my,mr,mr*0.78,0.4,0,7);ctx.fill();
+    }
+    ctx.fillStyle='rgba(176,106,224,0.8)';
+    for(const[mx,my]of[[-8,-34],[7.5,-28],[-5,-16]]){
+      ctx.beginPath();ctx.arc(mx,my,1.5,0,7);ctx.fill();
+    }
+  }else if(acc==='sino'){ // sino grande pendurado no peito
+    ctx.strokeStyle='#c9a86a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-5.5,-41.5);ctx.quadraticCurveTo(1,-35,7.5,-41.5);ctx.stroke();
+    const bg3=ctx.createLinearGradient(-6,0,8,0);
+    bg3.addColorStop(0,'#8a6a3a');bg3.addColorStop(0.45,'#f0d08a');bg3.addColorStop(1,'#a87f42');
+    ctx.fillStyle=bg3;
+    ctx.beginPath();
+    ctx.moveTo(1,-36.5);
+    ctx.quadraticCurveTo(6.4,-36,6.8,-29);
+    ctx.lineTo(8.6,-24.6);ctx.lineTo(-6.6,-24.6);ctx.lineTo(-4.8,-29);
+    ctx.quadraticCurveTo(-4.4,-36,1,-36.5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(70,48,16,0.85)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='rgba(120,28,36,0.9)';ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(-5.6,-27.4);ctx.lineTo(7.6,-27.4);ctx.stroke();
+    ctx.fillStyle='#5d3a1a';ctx.beginPath();ctx.arc(1,-22.6,2.5,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.beginPath();ctx.arc(-1.6,-33,1.2,0,7);ctx.fill();
+  }else if(acc==='frascos'){ // frascos de cura no cinto
+    for(const[fx,col]of[[-12.6,'#7ae8c8'],[11.8,'#ffb03a'],[15.4,'#8fb8e8']]){
+      ctx.fillStyle='rgba(220,240,235,0.85)';rr(fx-2.6,-24.5,5.2,8.6,2);ctx.fill();
+      ctx.fillStyle=col;rr(fx-2,-20.5,4,4.2,1.4);ctx.fill();
+      ctx.fillStyle='#6d5436';ctx.fillRect(fx-1.4,-27.2,2.8,2.8);
+      ctx.strokeStyle='rgba(20,40,36,0.65)';ctx.lineWidth=1.1;rr(fx-2.6,-24.5,5.2,8.6,2);ctx.stroke();
+    }
+  }else if(acc==='garra'){ // garra curva grande no ombro da frente
+    const g=ctx.createLinearGradient(6,-52,20,-36);
+    g.addColorStop(0,'#f2e8d2');g.addColorStop(0.7,'#d8c4a4');g.addColorStop(1,'#a83a3a');
+    ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.moveTo(5,-39);
+    ctx.quadraticCurveTo(13,-49,23,-47);
+    ctx.quadraticCurveTo(15,-41.5,14,-33);
+    ctx.quadraticCurveTo(9,-34.5,5,-39);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(70,40,30,0.7)';ctx.lineWidth=1.4;ctx.stroke();
+    ctx.strokeStyle='rgba(120,90,60,0.6)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(9.5,-41);ctx.quadraticCurveTo(14,-45,19.5,-45.2);ctx.stroke();
+  }else if(acc==='pelagem'){ // gola de pelagem dentada
+    ctx.fillStyle='#5a3d24';
+    ctx.beginPath();ctx.moveTo(-12,-44);
+    for(let i=0;i<=6;i++){
+      const px=-12+i*4.1;
+      ctx.lineTo(px+2,-37.5-(i%2)*2.6);ctx.lineTo(px+4.1,-43.4);
+    }
+    ctx.quadraticCurveTo(0,-49,-12,-44);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(216,180,130,0.55)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-10,-43.6);ctx.quadraticCurveTo(0,-47.4,11,-43.8);ctx.stroke();
+  }else if(acc==='medalhao'){
+    ctx.strokeStyle='#8a94a2';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(-4.6,-41);ctx.quadraticCurveTo(1,-34.5,6.6,-41);ctx.stroke();
+    const g=ctx.createRadialGradient(0,-31,0.8,1,-30,5.4);
+    g.addColorStop(0,'#ffffff');g.addColorStop(0.6,'#c8d0da');g.addColorStop(1,'#7a828e');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(1,-29.6,6.3,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(50,58,70,0.8)';ctx.lineWidth=1.3;ctx.stroke();
+    ctx.fillStyle='rgba(90,100,112,0.9)';
+    ctx.beginPath();ctx.arc(1,-29.6,2.8,0,7);ctx.fill();
+  }else if(acc==='garras'){ // garras na mão livre
+    const hx2=st==='dash'?-5.6:-11.4+(laSwing||0),hy2=st==='dash'?-33.5:-26.4;
+    ctx.strokeStyle='#f2e8d2';ctx.lineWidth=3.4;
+    for(let c=0;c<3;c++){
+      ctx.beginPath();ctx.moveTo(hx2-2+c*2.6,hy2+1.2);
+      ctx.quadraticCurveTo(hx2-5+c*2.6,hy2+8.6,hx2-9+c*2.6,hy2+12.4);ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(220,45,60,0.95)';ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(hx2-9,hy2+12.4);ctx.lineTo(hx2-3.8,hy2+12.4);ctx.stroke();
+  }else if(acc==='corda'){ // corda na cintura com nó e pontas
+    ctx.strokeStyle='#c9a86a';ctx.lineWidth=2.6;ctx.setLineDash([3,2]);
+    ctx.beginPath();ctx.moveTo(-9.4,-21.6);ctx.quadraticCurveTo(0,-19.6,9.4,-21.6);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#a8874e';ctx.beginPath();ctx.arc(6.4,-20.6,2.4,0,7);ctx.fill();
+    ctx.strokeStyle='#c9a86a';ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(6.4,-19);ctx.quadraticCurveTo(8.6,-14,7.4,-9.5);
+    ctx.moveTo(5,-19);ctx.quadraticCurveTo(3.4,-14.4,4.6,-10.4);ctx.stroke();
+  }else if(acc==='laco'){ // laço vermelho grande no pescoço
+    const bow=(dir)=>{
+      ctx.beginPath();
+      ctx.moveTo(1,-39.5);
+      ctx.quadraticCurveTo(dir*11,-46,dir*13.5,-39.5);
+      ctx.quadraticCurveTo(dir*11,-33,1,-37.6);ctx.closePath();
+    };
+    for(const dir of[-1,1]){
+      bow(dir);
+      const g=ctx.createLinearGradient(0,-46,0,-33);
+      g.addColorStop(0,'#e84a68');g.addColorStop(1,'#9c1c38');
+      ctx.fillStyle=g;ctx.fill();
+      ctx.strokeStyle='rgba(70,8,24,0.75)';ctx.lineWidth=1.4;ctx.stroke();
+    }
+    ctx.fillStyle='#c22e4a'; // fitas penduradas
+    ctx.beginPath();ctx.moveTo(-1.6,-37.4);ctx.lineTo(-4.6,-28.6);ctx.lineTo(-0.6,-30.4);
+    ctx.lineTo(2.4,-28.8);ctx.lineTo(2.8,-37.4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(70,8,24,0.7)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#e84a68';ctx.beginPath();ctx.arc(1,-38.6,3.1,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(70,8,24,0.8)';ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.8)';
+    ctx.beginPath();ctx.arc(0,-39.8,0.9,0,7);ctx.fill();
+  }else if(acc==='teiaBarra'){ // padrão de teia na barra + broche de aranha
+    ctx.strokeStyle='rgba(205,228,248,0.8)';ctx.lineWidth=1.3;
+    for(const dir of[-1,1]){
+      const sway=dir<0?flow*0.34:flow*0.12;
+      const cx3=dir*8.4-sway,cy3=-13.5;
+      ctx.beginPath();
+      for(let a=0;a<5;a++){
+        const ang=-0.4+a*0.62;
+        ctx.moveTo(cx3,cy3);
+        ctx.lineTo(cx3+Math.cos(ang)*7.4,cy3+Math.sin(ang)*6.4+3.4);
+      }
+      ctx.stroke();
+      ctx.beginPath();ctx.arc(cx3,cy3+1.2,3.6,0.15,Math.PI-0.15);ctx.stroke();
+      ctx.beginPath();ctx.arc(cx3,cy3+1.2,6.2,0.15,Math.PI-0.15);ctx.stroke();
+    }
+    // broche de aranha simples no peito
+    ctx.strokeStyle='#d8e8f4';ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(const dir of[-1,1])for(let l=0;l<3;l++){
+      ctx.moveTo(1+dir*1.8,-33.4+l*1.9);
+      ctx.quadraticCurveTo(1+dir*6,-35.4+l*2.6,1+dir*7.6,-31.8+l*2.8);
+    }
+    ctx.stroke();
+    ctx.fillStyle='#16233e';ctx.beginPath();ctx.arc(1,-31.4,3.3,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(205,228,248,0.9)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#c22e3a';ctx.beginPath();ctx.arc(1,-31.4,1.25,0,7);ctx.fill();
+  }else if(acc==='pontaVermelha'){ // ponta vermelha na barra do manto
+    for(const dir of[-1,1]){
+      const sway=dir<0?flow*0.34:flow*0.12;
+      ctx.fillStyle='#c22e3a';
+      ctx.beginPath();
+      ctx.moveTo(dir*12.2-sway,-14+hemWave*dir);
+      ctx.lineTo(dir*8.2-sway,-19.5);ctx.lineTo(dir*4.8-sway*0.7,-13.4);
+      ctx.lineTo(dir*7.4-sway,-7.6);ctx.lineTo(dir*11-sway,-6.8);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(90,10,18,0.65)';ctx.lineWidth=1.2;ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---- marca na máscara (dentro do clip da máscara, coords da cabeça) ---- */
+function drawSkinMask(SK){
+  if(!SK||!SK.mark)return;
+  const col=SK.markCol||'rgba(70,60,44,0.8)';
+  ctx.save();ctx.lineCap='round';
+  if(SK.mark==='faixaRachada'){ // faixa branca diagonal rachada sobre a máscara escura
+    ctx.fillStyle='#f0ece2';
+    ctx.beginPath();
+    ctx.moveTo(-11,-3);ctx.lineTo(12,-13.5);ctx.lineTo(12,-6.5);ctx.lineTo(-11,4.5);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(30,30,40,0.85)';ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(-4,-5.6);ctx.lineTo(-2.4,-1.4);ctx.lineTo(-4.4,2.2);
+    ctx.moveTo(4.6,-9.4);ctx.lineTo(6,-5.8);ctx.lineTo(4.8,-2.6);ctx.stroke();
+  }else if(SK.mark==='metadeSombra'){
+    ctx.fillStyle='rgba(70,80,95,0.48)';ctx.fillRect(0.8,-16,12,34);
+    ctx.fillStyle='rgba(50,58,70,0.35)';ctx.fillRect(5.5,-16,7.5,34);
+  }else if(SK.mark==='mancha'){
+    ctx.fillStyle=col;
+    ctx.beginPath();ctx.ellipse(6.6,-8.6,5.2,4.4,0.35,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(3.4,-11.6,2.8,2.2,-0.3,0,7);ctx.fill();
+    rr(7.6,-6,2.2,7.5,1.1);ctx.fill(); // escorrido
+  }else if(SK.mark==='eclipse'){ // disco preto com anel dourado na testa
+    ctx.strokeStyle='#e8c87a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(1.8,-9.4,4.1,0,7);ctx.stroke();
+    ctx.fillStyle='#0c0c12';
+    ctx.beginPath();ctx.arc(1.8,-9.4,3.5,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,240,200,0.9)';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.arc(1.8,-9.4,4.1,-2.4,-0.9);ctx.stroke();
+  }else if(SK.mark==='olho'){
+    ctx.strokeStyle=col;ctx.lineWidth=1.8;
+    ctx.beginPath();
+    ctx.moveTo(-2.6,-9.2);ctx.quadraticCurveTo(1.8,-13,6.2,-9.2);
+    ctx.quadraticCurveTo(1.8,-5.6,-2.6,-9.2);ctx.stroke();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(1.8,-9.2,1.7,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.beginPath();ctx.arc(2.4,-9.8,0.55,0,7);ctx.fill();
+  }else if(SK.mark==='marca'){ // três riscos de garra na testa
+    ctx.strokeStyle=col;ctx.lineWidth=1.9;
+    ctx.beginPath();
+    for(let i=0;i<3;i++){ctx.moveTo(-1.6+i*2.9,-12.4);ctx.lineTo(-3.2+i*2.9,-6.4);}
+    ctx.stroke();
+  }else if(SK.mark==='pintas'){
+    ctx.fillStyle=col;
+    for(const[px,py,pr]of[[-4.6,-10.6,1.5],[0.6,-12.2,1.15],[5.8,-10.8,1.65],
+        [-6.8,-4.4,1.2],[8.6,-3.6,1.3],[-3.8,8.6,1.25],[7.8,9.4,1.1]]){
+      ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.fill();
+    }
+  }else if(SK.mark==='rachadura'){
+    ctx.strokeStyle=col;ctx.lineWidth=1.8;
+    ctx.beginPath();
+    ctx.moveTo(1.6,-14.6);ctx.lineTo(0.2,-9.4);ctx.lineTo(2.6,-5.4);ctx.lineTo(1.2,-1.2);
+    ctx.moveTo(0.2,-9.4);ctx.lineTo(-3.4,-7.6);
+    ctx.moveTo(2.6,-5.4);ctx.lineTo(6,-4.2);ctx.stroke();
+  }else if(SK.mark==='espiral'){
+    ctx.strokeStyle=col;ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.arc(1.8,-9.4,3.6,0.4,4.6);ctx.stroke();
+    ctx.beginPath();ctx.arc(1.8,-9.4,1.9,4.4,9.2);ctx.stroke();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(1.8,-9.4,0.8,0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---- sobre a cabeça (chama da Desolação), coords da cabeça ---- */
+function drawSkinHead(SK,flow){
+  if(!SK||SK.acc!=='chama')return;
+  const fl=Math.sin(time*11)*1.6-(flow||0)*0.12,fl2=Math.sin(time*13.7+1.3)*1.1;
+  ctx.save();ctx.lineCap='round';
+  glow(1.6,-18,14,'255,150,60',0.5);
+  const flame=(cx,base,h,w,col)=>{
+    ctx.fillStyle=col;ctx.beginPath();
+    ctx.moveTo(cx-w,base);
+    ctx.quadraticCurveTo(cx-w*0.9,base-h*0.55,cx+fl,base-h);
+    ctx.quadraticCurveTo(cx+w*0.9,base-h*0.5,cx+w,base);
+    ctx.quadraticCurveTo(cx,base+2.4,cx-w,base);ctx.closePath();ctx.fill();
+  };
+  flame(1.6,-13.4,12+fl2,4.6,'rgba(232,106,42,0.92)');
+  flame(1.6,-13.6,8.2+fl*0.6,3.1,'rgba(255,176,58,0.95)');
+  flame(1.6,-13.8,4.8,1.8,'rgba(255,238,190,0.98)');
+  ctx.fillStyle='rgba(255,190,90,0.95)'; // fagulhas subindo
+  for(let i=0;i<5;i++){
+    const sx=1.6+Math.sin(time*3.1+i*2.4)*4.6,sy=-24-((time*17+i*7)%13);
+    ctx.globalAlpha=0.45+0.5*Math.abs(Math.sin(time*4+i*1.7));
+    ctx.beginPath();ctx.arc(sx,sy,1.15,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+/* ---- tela de seleção de skins (título e pausa) ----
+   Miniaturas e prévia pré-renderizadas 1x em canvas offscreen
+   (copiadas da região desenhada); sem desenhar o mundo atrás. */
+const SKIN_CACHE={};
+function skinCacheDraw(key,x,y,w,h,drawFn){
+  const hit=SKIN_CACHE[key];
+  if(hit){ctx.drawImage(hit,x,y);return;}
+  drawFn();
+  try{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext&&c.getContext('2d');
+    if(g&&g!==ctx&&c.width===w){g.drawImage(cv,x,y,w,h,0,0,w,h);SKIN_CACHE[key]=c;}
+  }catch(e){}
+}
+function drawSkins(){
+  const g=ctx.createRadialGradient(VW/2,VH/2,120,VW/2,VH/2,640);
+  g.addColorStop(0,'#1a2740');g.addColorStop(0.65,'#0e1728');g.addColorStop(1,'#070d18');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  panel(150,12,660,516);
+  text('SKINS',VW/2,48,31,'#f0e6ce','center',true);
+  ctx.fillStyle='#c9a86a';ctx.fillRect(VW/2-64,58,128,2);
+  const foc=SKINS[skinSel];
+  // prévia grande da skin focada (cache) + nome e frase
+  ctx.fillStyle='rgba(0,0,0,0.45)';
+  ctx.beginPath();ctx.ellipse(268,170,62,10,0,0,7);ctx.fill();
+  skinCacheDraw('previa-'+foc.id,172,14,192,158,()=>{
+    ctx.save();ctx.translate(268,168);ctx.scale(1.5,1.5);
+    drawPlayerShape(0,0,1,2.2,foc.cloak,foc.scarf,0,'side',1,{st:'idle'},foc.id);
+    ctx.restore();
+  });
+  text('prévia',268,180,12.5,'#8fa3bf','center');
+  text(foc.name,362,96,27,'#ffe9a8','left',true);
+  wrapText(foc.frase,362,124,424,16,'#d8e2f0');
+  if(toast.t>0)text(toast.text,362,168,16,'#9fe8b8','left',true);
+  else text(S.skin===foc.id?'Esta skin já está em uso.':'Enter ou toque para equipar.',
+    362,168,15,'#8fa3bf','left');
+  ctx.fillStyle='rgba(201,168,106,0.5)';ctx.fillRect(178,184,604,1.6);
+  // grade 4x4 (centro da tela: botões de toque somem nos menus)
+  const gx=178,gy=192,cw=146,ch=66,px=8,py=6;
+  SKINS.forEach((sk,i)=>{
+    const x=gx+(i%4)*(cw+px),y=gy+Math.floor(i/4)*(ch+py);
+    const sel=i===skinSel,uso=S.skin===sk.id;
+    ctx.fillStyle=sel?'rgba(84,110,150,0.75)':'rgba(30,40,58,0.72)';
+    rr(x,y,cw,ch,10);ctx.fill();
+    ctx.strokeStyle=sel?'#e8c87a':uso?'#9fe8b8':'#54657e';
+    ctx.lineWidth=sel?2.8:1.4;rr(x,y,cw,ch,10);ctx.stroke();
+    skinCacheDraw('mini-'+sk.id,x+23,y+2,100,50,()=>{
+      ctx.save();ctx.translate(x+cw/2,y+52);ctx.scale(0.48,0.48);
+      drawPlayerShape(0,0,1,2.2,sk.cloak,sk.scarf,0,'side',1,{st:'idle'},sk.id);
+      ctx.restore();
+    });
+    text(sk.name,x+cw/2,y+63,13.5,sel?'#ffffff':'#d8e2f0','center',sel);
+    if(uso){
+      ctx.fillStyle='rgba(46,110,72,0.92)';rr(x+cw-52,y+5,47,17,8);ctx.fill();
+      text('em uso',x+cw-28.5,y+17.5,11,'#dff5e6','center',true);
+    }
+    clickRects.push({x,y,w:cw,h:ch,cb:()=>equipSkin(i)});
+  });
+  menuButton('Voltar',VW/2-90,482,180,38,false,closeSkins);
+  text('Setas/WASD ou toque',178,505,13,'#8fa3bf','left');
+}
 
 </script>
 </body>
