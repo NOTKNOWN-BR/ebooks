@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Copia Movimento v2 — sua modelo dançando igual ao vídeo</title>
+<title>Copia Movimento v3 — sua modelo dançando igual ao vídeo, no cenário da foto</title>
 <style>
 :root{--fundo:#0b0e1a;--card:#151a2e;--card2:#1c2340;--texto:#f2f4ff;--muted:#9aa3c7;--rosa:#ff2e88;--ciano:#19d3ff;--verde:#2ee66b;--borda:#2a3260}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1450,transparent),radial-gradient(800px 400px at 0% 0%,#06304a,transparent),var(--fundo);color:var(--texto)}
@@ -40,7 +40,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <body>
 <header>
 <h1>🎬 <span class="a">COPIA</span> <span class="b">MOVIMENTO</span></h1>
-<div class="versao">v2 — corpo humano, sem deformar</div>
+<div class="versao">v3 — mantém o cenário da foto</div>
 <p class="sub">Envie a foto da sua modelo e o vídeo da dança. O app recorta a modelo de verdade, lê cada movimento do vídeo e faz ela repetir igual, no mesmo ritmo — <b>tudo processado no seu navegador</b>, no PC ou no celular, sem enviar nada pra nuvem.</p>
 </header>
 <main>
@@ -66,7 +66,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <div><label class="rot" for="qualidade">Qualidade do vídeo final</label>
 <select id="qualidade"><option value="360">Rápida — 360 de largura (celular)</option><option value="540" selected>Boa — 540 de largura (recomendado)</option><option value="720">Alta — 720 de largura (mais lenta, PC)</option></select></div>
 <div><label class="rot" for="fundo">Fundo atrás da modelo</label>
-<select id="fundo"><option value="desfocado" selected>Foto desfocada</option><option value="escuro">Escuro com brilho</option><option value="verde">Verde (chroma key)</option></select></div>
+<select id="fundo"><option value="cenario-foto" selected>Cenário da foto (mantém o lugar)</option><option value="cenario-video">Cenário do vídeo da dança</option><option value="desfocado">Cenário desfocado</option><option value="escuro">Escuro com brilho</option><option value="verde">Verde (chroma key)</option></select></div>
 <div><label class="rot" for="espelho">Lado dos movimentos</label>
 <select id="espelho"><option value="auto" selected>Automático (celular na mesma mão)</option><option value="espelhado">Espelhado</option><option value="direto">Direto, sem espelhar</option></select></div>
 <div><label class="rot" for="som">Som do vídeo</label>
@@ -89,16 +89,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 18px 28
 <a id="baixar" download="modelo-copia-movimento.mp4">⬇️ BAIXAR O VÍDEO PRONTO</a>
 
 <section class="card aviso">
-<b>Como funciona de verdade:</b> na primeira vez o navegador baixa os motores gratuitos do MediaPipe (Google) — depois ficam em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>. A v2 recorta a modelo com segmentação real da pessoa e move cada parte do corpo como peça firme (braço, perna, tronco e cabeça mantêm o tamanho e a proporção da foto), copiando os ângulos e o ritmo do vídeo de referência.
+<b>Como funciona de verdade:</b> os motores gratuitos do MediaPipe (Google) agora moram <b>no próprio site do app</b> — nada depende de CDN de terceiros; na primeira vez o navegador baixa e depois ficam em cache. A foto e o vídeo <b>nunca saem do seu aparelho</b>. A v3 recorta a modelo com segmentação real, move cada parte do corpo como peça firme e <b>mantém o cenário da foto</b> atrás dela dançando (dá pra trocar em Ajustes → Fundo atrás da modelo), copiando os ângulos e o ritmo do vídeo de referência.
 <br><br><b>Expectativa honesta:</b> é animação 2D inteligente a partir de uma foto só, não os geradores pagos de IA que recriam a pessoa em 3D. Dança de frente, corpo inteiro visível = resultado bem melhor. Giros de costas, agachamentos extremos e roupa muito solta ainda podem estranhar um pouco, porque a foto não mostra o que está escondido atrás do corpo.
 </section>
 </main>
-<footer>Copia Movimento v2 — feito com MediaPipe Pose Landmarker + Selfie Segmenter (Google, Apache 2.0) e mp4-muxer (MIT), 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
+<footer>Copia Movimento v3 — feito com MediaPipe Pose Landmarker + Selfie Segmenter (Google, Apache 2.0) e mp4-muxer (MIT), 100% local.<br>Use apenas com modelo e vídeo seus ou autorizados.</footer>
 
 <script>
 const $ = id => document.getElementById(id);
 const status = (msg, classe="") => { const s=$("status"); s.textContent=msg; s.className=classe; };
 let arquivoFoto=null, arquivoVideo=null, landmarker=null, segmentador=null, gerando=false, cancelado=false;
+let etapaAtual="preparando";
+function erroClaro(msg){ const e=new Error(msg); e.claro=true; return e; }
 $("cancelar").onclick=()=>{ cancelado=true; status("Cancelando…"); };
 $("suavizar").oninput = e => $("suavizarValor").textContent = e.target.value+"%";
 $("intensidade").oninput = e => $("intensidadeValor").textContent = e.target.value+"%";
@@ -119,26 +121,86 @@ function pronto(){ $("gerar").disabled = !(arquivoFoto&&arquivoVideo)||gerando;
 const URL_MODELO_POSE = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const URL_MODELO_SEG = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 
-async function carregarMotor(){
-  if(landmarker) return landmarker;
-  status("Baixando os motores de leitura de corpo (só na primeira vez)…");
-  const mp = await import("./motor/vision_bundle.mjs").catch(()=>import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
-  const visao = await mp.FilesetResolver.forVisionTasks("./motor/wasm").catch(()=>mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"));
-  const opcoesPose = (modelo, delegate) => ({
-    baseOptions:{ modelAssetPath:modelo, delegate },
+async function baixarTexto(url, rotulo){
+  const controle=new AbortController();
+  const relogio=setTimeout(()=>controle.abort(),90000);
+  try{
+    const r=await fetch(url,{signal:controle.signal});
+    if(!r.ok) throw new Error("HTTP "+r.status+" em "+rotulo);
+    return await r.text();
+  } finally { clearTimeout(relogio); }
+}
+async function decodificarB64Gz(texto){
+  const limpo=texto.replace(/\s+/g,"");
+  const binario=atob(limpo);
+  const bytes=new Uint8Array(binario.length);
+  for(let i=0;i<binario.length;i++) bytes[i]=binario.charCodeAt(i);
+  if(typeof DecompressionStream==="undefined")
+    throw erroClaro("Este navegador é antigo demais para abrir os motores do app. Atualize o Chrome e tente de novo.");
+  const fluxo=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(fluxo).arrayBuffer());
+}
+async function baixarBinarioLocal(url, rotulo){
+  status("Baixando "+rotulo+" do próprio site do app (só na primeira vez)…");
+  return decodificarB64Gz(await baixarTexto(url,rotulo));
+}
+function suportaSimd(){
+  try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }
+  catch(_){ return false; }
+}
+async function carregarMotorLocal(){
+  const mp=await import("./motor/vision_bundle.mjs");
+  const baseWasm=suportaSimd()?"vision_wasm_internal":"vision_wasm_nosimd_internal";
+  const wasmBin=await baixarBinarioLocal("./motor/wasm/"+baseWasm+".wasm.gz.b64","o motor de leitura de corpo");
+  const wasmUrl=URL.createObjectURL(new Blob([wasmBin],{type:"application/wasm"}));
+  const visao={wasmLoaderPath:"./motor/wasm/"+baseWasm+".js", wasmBinaryPath:wasmUrl};
+  const poseBuffer=await baixarBinarioLocal("./motor/pose_landmarker_lite.task.gz.b64","o modelo de pose");
+  const pose=await mp.PoseLandmarker.createFromOptions(visao,{
+    baseOptions:{modelAssetBuffer:poseBuffer, delegate:"CPU"},
     runningMode:"VIDEO", numPoses:1, outputSegmentationMasks:false,
     minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5
   });
-  try{ landmarker = await mp.PoseLandmarker.createFromOptions(visao, opcoesPose("./motor/pose_landmarker_lite.task","CPU")); }
-  catch(e){ landmarker = await mp.PoseLandmarker.createFromOptions(visao, opcoesPose(URL_MODELO_POSE,"CPU")); }
-  // segmentador da pessoa (recorte real, com celular e cabelo)
-  const opcoesSeg = modelo => ({
-    baseOptions:{ modelAssetPath:modelo, delegate:"CPU" },
-    runningMode:"IMAGE", outputCategoryMask:false, outputConfidenceMasks:true
+  let seg=null;
+  try{
+    const segBuffer=await baixarBinarioLocal("./motor/selfie_segmenter.tflite.gz.b64","o recorte da pessoa");
+    seg=await mp.ImageSegmenter.createFromOptions(visao,{
+      baseOptions:{modelAssetBuffer:segBuffer, delegate:"CPU"},
+      runningMode:"IMAGE", outputCategoryMask:false, outputConfidenceMasks:true
+    });
+  }catch(e){ console.warn("segmentador local falhou, seguindo com recorte reserva",e); }
+  return {pose,seg};
+}
+async function carregarMotorReserva(){
+  const mp=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+  const visao=await mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const pose=await mp.PoseLandmarker.createFromOptions(visao,{
+    baseOptions:{modelAssetPath:URL_MODELO_POSE, delegate:"CPU"},
+    runningMode:"VIDEO", numPoses:1, outputSegmentationMasks:false,
+    minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5
   });
-  try{ segmentador = await mp.ImageSegmenter.createFromOptions(visao, opcoesSeg("./motor/selfie_segmenter.tflite")); }
-  catch(e){ try{ segmentador = await mp.ImageSegmenter.createFromOptions(visao, opcoesSeg(URL_MODELO_SEG)); }catch(_){ segmentador=null; } }
-  return landmarker;
+  let seg=null;
+  try{ seg=await mp.ImageSegmenter.createFromOptions(visao,{
+    baseOptions:{modelAssetPath:URL_MODELO_SEG, delegate:"CPU"},
+    runningMode:"IMAGE", outputCategoryMask:false, outputConfidenceMasks:true
+  }); }catch(_){ seg=null; }
+  return {pose,seg};
+}
+async function carregarMotor(){
+  if(landmarker) return landmarker;
+  etapaAtual="baixando os motores do app";
+  let erroLocal=null;
+  try{
+    const {pose,seg}=await carregarMotorLocal();
+    landmarker=pose; segmentador=seg; return landmarker;
+  }catch(e){ erroLocal=e; console.warn("motor local falhou, tentando reserva",e); }
+  try{
+    status("O motor do próprio site falhou; tentando a reserva…");
+    const {pose,seg}=await carregarMotorReserva();
+    landmarker=pose; segmentador=seg; return landmarker;
+  }catch(eReserva){
+    const causa=(erroLocal&&(erroLocal.message||erroLocal.name))||"erro sem mensagem";
+    throw erroClaro("Não consegui carregar os motores de leitura de corpo, nem do próprio site nem da reserva. Causa: "+String(causa).slice(0,160)+". Confira a internet, recarregue a página e toque em GERAR de novo. Se repetir, me mande um print desta mensagem.");
+  }
 }
 
 // ---------- geometria básica ----------
@@ -615,6 +677,110 @@ function montarPartes(fotoCanvas, poseModelo, ossos, recorteInfo){
   });
 }
 
+// ---------- cenário da foto (a modelo dança NO lugar da foto) ----------
+function alfaDaPessoa(recorteInfo, W, H){
+  if(recorteInfo.mascara){
+    const {dados,w,h}=recorteInfo.mascara;
+    return (x,y)=>{
+      const mx=limita(Math.floor(x/W*w),0,w-1), my=limita(Math.floor(y/H*h),0,h-1);
+      return limita((dados[my*w+mx]-0.40)/0.28,0,1);
+    };
+  }
+  const dados=recorteInfo.recorte.getContext("2d").getImageData(0,0,W,H).data;
+  return (x,y)=>dados[(limita(Math.floor(y),0,H-1)*W+limita(Math.floor(x),0,W-1))*4+3]/255;
+}
+function criarCenario(fotoCanvas, recorteInfo){
+  const W=fotoCanvas.width, H=fotoCanvas.height;
+  const alfa=alfaDaPessoa(recorteInfo,W,H);
+  const escala=Math.min(1,560/W), mw=Math.max(2,Math.round(W*escala)), mh=Math.max(2,Math.round(H*escala));
+  let mascara=new Uint8Array(mw*mh);
+  for(let j=0;j<mh;j++) for(let i=0;i<mw;i++)
+    mascara[j*mw+i]=alfa((i+0.5)/escala,(j+0.5)/escala)>0.22?1:0;
+  // dilata a máscara (come a bordinha da pessoa e o halo)
+  for(let rodada=0;rodada<6;rodada++){
+    const nova=Uint8Array.from(mascara);
+    for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+      if(mascara[j*mw+i]) continue;
+      if((i>0&&mascara[j*mw+i-1])||(i<mw-1&&mascara[j*mw+i+1])||
+         (j>0&&mascara[(j-1)*mw+i])||(j<mh-1&&mascara[(j+1)*mw+i])) nova[j*mw+i]=1;
+    }
+    mascara=nova;
+  }
+  const pequeno=document.createElement("canvas"); pequeno.width=mw; pequeno.height=mh;
+  const pctx=pequeno.getContext("2d"); pctx.drawImage(fotoCanvas,0,0,mw,mh);
+  const img=pctx.getImageData(0,0,mw,mh), px=img.data;
+  const preenchido=new Uint8Array(mw*mh);
+  // 1) espelho horizontal: banheiro/quarto costuma ser simétrico, o outro lado
+  //    preenche parede, espelho e piso de forma crível, sem fantasma da pessoa
+  for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+    const idx=j*mw+i; if(!mascara[idx]){ preenchido[idx]=1; continue; }
+    const mi=mw-1-i;
+    if(!mascara[j*mw+mi]){
+      const o=idx*4, mo=(j*mw+mi)*4;
+      px[o]=px[mo]; px[o+1]=px[mo+1]; px[o+2]=px[mo+2]; px[o+3]=255;
+      preenchido[idx]=1;
+    }
+  }
+  // 2) o que sobrou (centro do corpo): difusão a partir das bordas conhecidas
+  const fila=[];
+  for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+    const idx=j*mw+i; if(preenchido[idx]) continue;
+    if((i>0&&preenchido[idx-1])||(i<mw-1&&preenchido[idx+1])||
+       (j>0&&preenchido[idx-mw])||(j<mh-1&&preenchido[idx+mw])) fila.push(idx);
+  }
+  for(let cabeca=0;cabeca<fila.length;cabeca++){
+    const idx=fila[cabeca]; if(preenchido[idx]) continue;
+    const i=idx%mw, j=(idx/mw)|0;
+    let r=0,g=0,b=0,n=0;
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const ii=i+di, jj=j+dj;
+      if(ii<0||jj<0||ii>=mw||jj>=mh||!preenchido[jj*mw+ii]) continue;
+      const o=(jj*mw+ii)*4; r+=px[o]; g+=px[o+1]; b+=px[o+2]; n++;
+    }
+    if(!n){ fila.push(idx); continue; }
+    const o=idx*4; px[o]=r/n; px[o+1]=g/n; px[o+2]=b/n; px[o+3]=255;
+    preenchido[idx]=1;
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const ii=i+di, jj=j+dj;
+      if(ii>=0&&jj>=0&&ii<mw&&jj<mh&&!preenchido[jj*mw+ii]) fila.push(jj*mw+ii);
+    }
+  }
+  // casa o brilho do preenchimento com o entorno (sem silhueta fantasma)
+  {
+    let somaDentro=0,nDentro=0,somaFora=0,nFora=0;
+    for(let j=0;j<mh;j++) for(let i=0;i<mw;i++){
+      const idx=j*mw+i, o=idx*4, lum=0.299*px[o]+0.587*px[o+1]+0.114*px[o+2];
+      if(mascara[idx]){ somaDentro+=lum; nDentro++; }
+      else if((i>0&&mascara[idx-1])||(i<mw-1&&mascara[idx+1])||(j>0&&mascara[idx-mw])||(j<mh-1&&mascara[idx+mw])){
+        somaFora+=lum; nFora++;
+      }
+    }
+    if(nDentro&&nFora){
+      const fator=limita((somaFora/nFora)/Math.max(1,somaDentro/nDentro),0.90,1.08);
+      for(let idx=0;idx<mw*mh;idx++) if(mascara[idx]){
+        const o=idx*4; px[o]*=fator; px[o+1]*=fator; px[o+2]*=fator;
+      }
+    }
+  }
+  pctx.putImageData(img,0,0);
+  // cenário final: preenchimento por baixo, foto original nítida por cima com o buraco recortado
+  const cenario=document.createElement("canvas"); cenario.width=W; cenario.height=H;
+  const cctx=cenario.getContext("2d");
+  cctx.imageSmoothingEnabled=true; cctx.imageSmoothingQuality="high";
+  cctx.filter="blur(2.5px)"; cctx.drawImage(pequeno,0,0,W,H); cctx.filter="none";
+  const mascaraCanvas=document.createElement("canvas"); mascaraCanvas.width=mw; mascaraCanvas.height=mh;
+  const mctx=mascaraCanvas.getContext("2d"); const mim=mctx.createImageData(mw,mh);
+  for(let i=0;i<mw*mh;i++) mim.data[i*4+3]=mascara[i]?255:0;
+  mctx.putImageData(mim,0,0);
+  const fotoComBuraco=document.createElement("canvas"); fotoComBuraco.width=W; fotoComBuraco.height=H;
+  const fctx=fotoComBuraco.getContext("2d"); fctx.drawImage(fotoCanvas,0,0);
+  fctx.globalCompositeOperation="destination-out";
+  fctx.imageSmoothingEnabled=true; fctx.imageSmoothingQuality="high";
+  fctx.filter="blur(4px)"; fctx.drawImage(mascaraCanvas,0,0,W,H); fctx.filter="none";
+  cctx.drawImage(fotoComBuraco,0,0);
+  return cenario;
+}
+
 const carregarImagem=f=>new Promise((ok,erro)=>{ const img=new Image(); img.onload=()=>ok(img); img.onerror=erro; img.src=URL.createObjectURL(f); });
 const carregarVideo=f=>new Promise((ok,erro)=>{ const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.preload="auto"; v.onloadedmetadata=()=>ok(v); v.onerror=erro; v.src=URL.createObjectURL(f); });
 const buscar=(v,t)=>new Promise(ok=>{ let feito=false; const f=()=>{ if(feito)return; feito=true; v.removeEventListener("seeked",f); ok(); }; v.addEventListener("seeked",f); v.currentTime=t; setTimeout(f,1500); });
@@ -638,10 +804,11 @@ $("gerar").onclick=async()=>{
   const barra=$("barra"), dentro=$("barraDentro"); barra.style.display="block"; dentro.style.width="2%";
   try{
     const motor=await carregarMotor();
+    etapaAtual="lendo a foto da modelo";
     status("Lendo o corpo e recortando a modelo na foto…");
     const img=await carregarImagem(arquivoFoto);
     const larguraAlvo=parseInt($("qualidade").value);
-    const escalaFoto=Math.min(1,900/img.naturalWidth);
+    const escalaFoto=Math.min(1,Math.max(640,Math.min(900,larguraAlvo*1.7))/img.naturalWidth);
     const fotoCanvas=document.createElement("canvas");
     fotoCanvas.width=Math.round(img.naturalWidth*escalaFoto);
     fotoCanvas.height=Math.round(img.naturalHeight*escalaFoto);
@@ -650,12 +817,18 @@ $("gerar").onclick=async()=>{
     const detFoto=motor.detectForVideo(fotoCanvas,carimbo++);
     if(!detFoto.landmarks?.length) throw new Error("Não achei a pessoa na foto. Use foto de corpo inteiro, de frente e com boa luz.");
     const poseModelo=detFoto.landmarks[0].map(p=>({x:p.x*fotoCanvas.width,y:p.y*fotoCanvas.height,visibility:p.visibility}));
+    etapaAtual="recortando a modelo na foto";
     const recorteInfo=await recortarPessoa(fotoCanvas,poseModelo);
     const ossos=montarOssos(poseModelo);
+    etapaAtual="montando as camadas do corpo";
     const partes=montarPartes(fotoCanvas,poseModelo,ossos,recorteInfo);
+    etapaAtual="preparando o cenário da foto";
+    const cenarioFoto=criarCenario(fotoCanvas,recorteInfo);
+    window.__cenario=cenarioFoto;
     window.__debug={recorte:recorteInfo.recorte,poseModelo,metodo:recorteInfo.metodo,
       partes:partes.map(p=>({nome:p.nome,caixa:p.caixa,vertices:p.malha.vertices.length}))};
 
+    etapaAtual="lendo o vídeo da dança";
     const video=await carregarVideo(arquivoVideo);
     const duracao=Math.min(video.duration,parseFloat($("duracao").value));
     if(!isFinite(duracao)||duracao<=0) throw new Error("Não consegui ler esse vídeo. Tente MP4.");
@@ -670,6 +843,7 @@ $("gerar").onclick=async()=>{
     for(const parte of partes)
       parte.desenhista=criarDesenhista(parte.canvas,parte.malha,fotoCanvas.width,fotoCanvas.height,saidaLargura,saidaAltura);
 
+    etapaAtual="preparando o codificador de vídeo";
     // codificador MP4 (WebCodecs) com música; reserva WebM sem som
     let audioBuffer=await prepararAudio(arquivoVideo,duracao);
     // só declara faixa de áudio se o navegador realmente codifica (AAC, senão Opus)
@@ -702,11 +876,15 @@ $("gerar").onclick=async()=>{
     let trilha=null;
     if(!codificador){
       const fluxo=tela.captureStream(0);
-      gravador=new MediaRecorder(fluxo,{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",videoBitsPerSecond:5_000_000});
+      const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"]
+        .find(m=>{ try{return MediaRecorder.isTypeSupported(m);}catch(_){return false;} });
+      try{ gravador=new MediaRecorder(fluxo,mime?{mimeType:mime,videoBitsPerSecond:5_000_000}:undefined); }
+      catch(e){ throw erroClaro("Este navegador não sabe gravar vídeo (sem codificador MP4 nem WebM). Abra o app no Chrome atualizado do celular ou do PC e tente de novo."); }
       gravador.ondataavailable=e=>{ if(e.data.size) pedacos.push(e.data); };
       gravador.start(200); trilha=fluxo.getVideoTracks()[0];
     }
 
+    etapaAtual="gerando os quadros da dança";
     let refInicial=null, poseSuave=null, achouAlgum=false, espelhar=null;
     const angulosAnteriores={};
     const usarRVFC=typeof video.requestVideoFrameCallback==="function";
@@ -763,14 +941,34 @@ $("gerar").onclick=async()=>{
         poseAlvo=suave;
       }
       poseSuave=poseAlvo;
-      // fundo
+      // fundo (padrão: cenário da foto, a modelo dança no lugar dela)
       if(fundoTipo==="verde"){ ctx.fillStyle="#00b140"; ctx.fillRect(0,0,saidaLargura,saidaAltura); }
       else if(fundoTipo==="escuro"){
         const g=ctx.createRadialGradient(saidaLargura/2,saidaAltura*0.4,50,saidaLargura/2,saidaAltura/2,saidaAltura);
         g.addColorStop(0,"#2a1a55"); g.addColorStop(1,"#070912"); ctx.fillStyle=g; ctx.fillRect(0,0,saidaLargura,saidaAltura);
-      } else {
+      } else if(fundoTipo==="cenario-video"&&video.videoWidth){
+        const esc=Math.max(saidaLargura/video.videoWidth,saidaAltura/video.videoHeight);
+        const dw=video.videoWidth*esc, dh=video.videoHeight*esc;
+        ctx.drawImage(video,(saidaLargura-dw)/2,(saidaAltura-dh)/2,dw,dh);
+      } else if(fundoTipo==="desfocado"){
         ctx.save(); ctx.filter="blur(18px) brightness(.55) saturate(1.2)";
         ctx.drawImage(fotoCanvas,-30,-30,saidaLargura+60,saidaAltura+60); ctx.restore();
+      } else {
+        ctx.drawImage(cenarioFoto,0,0,saidaLargura,saidaAltura);
+      }
+      // sombra de contato sob os pés (ela dentro do lugar, não flutuando)
+      if(fundoTipo!=="verde"){
+        const peE=poseAlvo[27], peD=poseAlvo[28];
+        if(peE&&peD){
+          const cx=(peE.x+peD.x)/2*k, cy=Math.max(peE.y,peD.y)*k+saidaAltura*0.012;
+          const larg=Math.max(saidaLargura*0.16,Math.abs(peE.x-peD.x)*k*1.15);
+          ctx.save();
+          const gSombra=ctx.createRadialGradient(cx,cy,2,cx,cy,larg);
+          gSombra.addColorStop(0,"rgba(0,0,0,.34)"); gSombra.addColorStop(1,"rgba(0,0,0,0)");
+          ctx.fillStyle=gSombra;
+          ctx.beginPath(); ctx.ellipse(cx,cy,larg,larg*0.22,0,0,Math.PI*2); ctx.fill();
+          ctx.restore();
+        }
       }
       // ordem das camadas: perna de trás, perna da frente, tronco, braço de trás, braço da frente
       const porNome=nome=>partes.find(p=>p.nome===nome);
@@ -796,6 +994,7 @@ $("gerar").onclick=async()=>{
       if(q%4===0) await new Promise(r=>setTimeout(r,0));
     }
     if(!achouAlgum) throw new Error("Não achei pessoa no vídeo de referência. Use vídeo com uma pessoa de corpo inteiro visível.");
+    etapaAtual="finalizando o vídeo";
     status("Finalizando o vídeo…");
     let blob,nome;
     if(codificador){
@@ -828,9 +1027,17 @@ $("gerar").onclick=async()=>{
     res.scrollIntoView({behavior:"smooth"});
   }catch(e){
     console.error(e); window._erro=true;
-    const msg=/fetch|import|network|load/i.test(e.message||"")
-      ? "Não consegui baixar os motores gratuitos. Confira a internet e toque em GERAR de novo."
-      : (e.message||"Algo deu errado. Tente outra foto/vídeo.");
+    let msg;
+    if(e&&e.claro) msg=e.message;
+    else{
+      const detalhe=String((e&&(e.message||e.name))||"erro sem mensagem do navegador").slice(0,180);
+      if(/memory|allocation|out of memory|canvas.*size|invalid.*size/i.test(detalhe))
+        msg="Faltou memória no aparelho na etapa \""+etapaAtual+"\". Causa: "+detalhe+". Tente qualidade Rápida 360, vídeo mais curto e feche outras abas/apps, depois toque em GERAR de novo.";
+      else if(/fetch|import|network|load|http/i.test(detalhe))
+        msg="Falhou o download na etapa \""+etapaAtual+"\". Causa: "+detalhe+". Confira a internet, recarregue a página e toque em GERAR de novo.";
+      else
+        msg="Falhou na etapa \""+etapaAtual+"\". Causa: "+detalhe+". Tente qualidade Rápida 360 e vídeo de até 20 segundos; se repetir, me mande um print desta mensagem inteira.";
+    }
     status("❌ "+msg,"erro");
   }finally{ gerando=false; $("cancelar").style.display="none"; pronto(); }
 };
