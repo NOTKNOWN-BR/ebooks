@@ -142,7 +142,12 @@ async function decodificarB64Gz(texto){
 }
 async function baixarBinarioLocal(url, rotulo){
   status("Baixando "+rotulo+" do próprio site do app (só na primeira vez)…");
-  return decodificarB64Gz(await baixarTexto(url,rotulo));
+  try{ return decodificarB64Gz(await baixarTexto(url,rotulo)); }
+  catch(e){
+    // arquivo grande publicado em duas metades (.parte1 + .parte2)
+    const [a,b]=await Promise.all([baixarTexto(url+".parte1",rotulo),baixarTexto(url+".parte2",rotulo)]);
+    return decodificarB64Gz(a+b);
+  }
 }
 function suportaSimd(){
   try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }
